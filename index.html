@@ -1481,18 +1481,18 @@ details.howto.hrow[open] > summary{border-bottom:1px solid var(--card-border,var
 
 /* [2026-12] 설정 상자 구분(INVEST와 같게): 적는 칸은 움푹, 버튼·드롭다운은 볼록 */
 #v-settings input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=date]):not([type=month]),
-#v-settings textarea{background:color-mix(in srgb,var(--page) 65%,var(--surface)) !important;border:1px solid var(--overlay-3,rgba(255,255,255,.06)) !important;box-shadow:inset 0 1px 2px rgba(0,0,0,.35) !important;}
-#v-settings input[type=date], #v-settings input[type=month]{background-color:color-mix(in srgb,var(--page) 65%,var(--surface)) !important;border:1px solid var(--overlay-3,rgba(255,255,255,.06)) !important;box-shadow:inset 0 1px 2px rgba(0,0,0,.35) !important;}
+#v-settings textarea{background:color-mix(in srgb,var(--page) 65%,var(--surface)) !important;border:1px solid var(--ctl) !important;box-shadow:inset 0 1px 2px rgba(0,0,0,.35) !important;}
+#v-settings input[type=date], #v-settings input[type=month]{background-color:color-mix(in srgb,var(--page) 65%,var(--surface)) !important;border:1px solid var(--ctl) !important;box-shadow:inset 0 1px 2px rgba(0,0,0,.35) !important;}
 #v-settings .btn:not(.pri):not(.primary), #v-settings select, #v-settings .seg{background-color:var(--surface-3) !important;border:1px solid rgba(255,255,255,.10) !important;box-shadow:0 1px 0 rgba(255,255,255,.05) inset !important;}
 #v-settings .seg button{background-color:transparent !important;}
 #v-settings .seg button.on{background-color:rgba(255,255,255,.10) !important;}
-[data-theme="light"] #v-settings input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]), [data-theme="light"] #v-settings textarea{background-color:#fff !important;border-color:rgba(15,23,42,.18) !important;box-shadow:inset 0 1px 2px rgba(15,23,42,.08) !important;}
+[data-theme="light"] #v-settings input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]), [data-theme="light"] #v-settings textarea{background-color:#fff !important;border-color:var(--ctl) !important;box-shadow:inset 0 1px 2px rgba(15,23,42,.08) !important;}
 [data-theme="light"] #v-settings .btn:not(.pri):not(.primary), [data-theme="light"] #v-settings select, [data-theme="light"] #v-settings .seg{background-color:#e3e8ef !important;border-color:rgba(15,23,42,.10) !important;box-shadow:none !important;}
 [data-theme="light"] #v-settings .seg button.on{background-color:#fff !important;}
 
 /* [2026-12] 빈칸(적는 칸)은 어디서나 움푹: 설정에서 쓰던 모양을 전체로 */
-input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=search]):not(#tickerSearchInput):not(#aptQ):not(#helpSearch), textarea{background-color:color-mix(in srgb,var(--page) 65%,var(--surface)) !important;border:1px solid var(--overlay-3,rgba(255,255,255,.06)) !important;box-shadow:inset 0 1px 2px rgba(0,0,0,.35) !important;}
-html[data-theme="light"] input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=search]):not(#tickerSearchInput):not(#aptQ):not(#helpSearch), html[data-theme="light"] textarea{background-color:#fff !important;border-color:rgba(15,23,42,.18) !important;box-shadow:inset 0 1px 2px rgba(15,23,42,.08) !important;}
+input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=search]):not(#tickerSearchInput):not(#aptQ):not(#helpSearch), textarea{background-color:color-mix(in srgb,var(--page) 65%,var(--surface)) !important;border:1px solid var(--ctl) !important;box-shadow:inset 0 1px 2px rgba(0,0,0,.35) !important;}
+html[data-theme="light"] input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not([type=search]):not(#tickerSearchInput):not(#aptQ):not(#helpSearch), html[data-theme="light"] textarea{background-color:#fff !important;border-color:var(--ctl) !important;box-shadow:inset 0 1px 2px rgba(15,23,42,.08) !important;}
 /* 설정 박스: 펼친 안쪽은 한 단계 어둡게, 제목 줄과 구분 */
 .set-card.open > .set-h{border-bottom:1px solid var(--card-border,var(--line)) !important;}
 .set-card.open > :not(.set-h){background:rgba(0,0,0,.24) !important;}
@@ -1579,7 +1579,7 @@ body.v-ledger .fab{display:flex !important;}
 .lf-row .lf-d{flex:none;width:auto;white-space:nowrap;font-size:12px !important;margin-right:2px;color:var(--ink-muted);font-variant-numeric:tabular-nums;}
 .lf-row .m{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .lf-row .a{flex:none;font-weight:700;}
-#lfQ{background-color:color-mix(in srgb,var(--page) 65%,var(--surface)) !important;border:1px solid var(--overlay-3,rgba(255,255,255,.06)) !important;border-radius:10px;padding:0 12px;color:var(--ink);font:inherit;font-size:15px;}
+#lfQ{background-color:color-mix(in srgb,var(--page) 65%,var(--surface)) !important;border:1px solid var(--ctl) !important;border-radius:10px;padding:0 12px;color:var(--ink);font:inherit;font-size:15px;}
 
 /* [2026-12] 가계부: 위 요약은 흰색, 아래 기록(목록·달력·찾기)의 지출 금액만 빨강 */
 #v-ledger .led .led-it .a, .lf-row .a, #v-ledger .cal-a:not(.pos){color:var(--neg) !important;}
@@ -1832,6 +1832,16 @@ body.v-ledger .fab{display:flex !important;}
 @media(max-width:760px){ #v-service .tbl .sub2,#v-service .tbl .muted,#v-service .tbl .m-only,#v-service .tbl small{font-size:11px !important;letter-spacing:-.03em;} #v-service .tbl.rk td:not(:first-child):not(:last-child){padding-left:2px !important;padding-right:2px !important;} #v-service .tbl.rk td:first-child .sub2,#v-service .tbl.rk td:first-child small,#v-service .tbl.rk td:first-child .muted:not(.m-only){font-size:10.5px !important;} }
 /* 키보드로 누를 수 있는 박스·줄: 포커스 테두리 */
 [data-kb]:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:10px;}
+
+/* ===== 선 굵기·색 통일 (그때와 지금과 같은 3단계) =====
+   옅은 선(--hair): 박스 테두리·칸 구분선·제목 줄 아래
+   진한 선(--ctl): 버튼·입력칸·알약처럼 누르거나 적는 것
+   강조 선: 2~3px 색 선(활성 탭, 요약 박스 왼쪽 띠)은 그대로 둔다 */
+:root{--hair:rgba(255,255,255,.15);--ctl:rgba(255,255,255,.26)}
+[data-theme="light"]{--hair:rgba(15,23,42,.14);--ctl:rgba(15,23,42,.24)}
+:root,[data-theme="light"]{--border:var(--hair);--line:var(--hair);--card-border:var(--hair);--border-strong:var(--ctl);--line-2:var(--ctl)}
+.mcc-panel{border-color:var(--hair)}
+#setBack{border-color:var(--ctl)!important}
 </style>
 </head>
 <body>
@@ -1914,14 +1924,18 @@ var DEFAULT = {
   cats:{ out:["식비","카페·간식","교통","통신","쇼핑","생활","문화·여가","경조사","기타"], "in":["월급","용돈","이자·배당","기타"] },
   budget:{}, dayBudget:0, dayCats:["식비","카페·간식","교통","쇼핑","생활","문화·여가","경조사","기타"], dayInCats:["월급","용돈","이월","이자","자산인출","잔액조정","기타"],
   subs:{ birth:"", married:"", homeless:true, deps:0, acct:"", monthly:100000, paid:0, area:"all", favs:[] },
-  house:{ favApts:[], aptFavOnly:false, invAsset:"qqq", cashRate:1, invAfter:1700000, invMil:0.5, gus:["30200","30170"], dongs:["도룡동","상대동","도안동"], aptScope:"fav", aptSort:"score", aptBudget:false, apt:"", price:300000000, region:"local", first:true, target:"2031-12", inc:38000000, inc2:0, term:30, bankRate:4.0, bogRate:4.2, stress:0.75, cost:1.5, kind:"resale", area85:true, deposit:10, midPct:60, moving:1500000, etcCost:1000000, vat:true, saveSvc:0, saveAfter:1500000, ret:4, pick:"auto" },
+  house:{ favApts:[], aptFavOnly:false, invAsset:"qqq", cashRate:1, invAfter:1700000, invMil:0.5, gus:["30200","30170"], dongs:["도룡동","상대동","도안동"], aptScope:"fav", aptSort:"score", aptBudget:false, apt:"", price:300000000, region:"local", first:true, target:"2031-12", inc:38000000, inc2:0, term:30, bankRate:null, bogRate:4.2, stress:0.75, cost:1.5, kind:"resale", area85:true, deposit:10, midPct:60, moving:1500000, etcCost:1000000, vat:true, saveSvc:0, saveAfter:1500000, ret:4, pick:"auto" },
   invManual:0, cashStart:0, cashStartYm:""
 };
 var S = lsGet("data", null);
 function deepMerge(base, o){ if(!o || typeof o!=="object" || Array.isArray(o)) return o==null ? base : o; var r = {}; Object.keys(base).forEach(function(k){ r[k] = (o[k]===undefined) ? JSON.parse(JSON.stringify(base[k])) : (base[k] && typeof base[k]==="object" && !Array.isArray(base[k]) ? deepMerge(base[k], o[k]) : o[k]); }); Object.keys(o).forEach(function(k){ if(r[k]===undefined) r[k] = o[k]; }); return r; }
 S = deepMerge(DEFAULT, S||{});
-function migrateS(){ if(!S.house.sjAdded){ if(S.house.gus.indexOf("36110")<0) S.house.gus.push("36110"); S.house.sjAdded = true; } } // [2026-12] 세종 확대: 한 번만 켜 줌
+function migrateS(){ if(!S.house.bankAuto){ if(+S.house.bankRate===4) S.house.bankRate = null; S.house.bankAuto = true; } if(!S.house.sjAdded){ if(S.house.gus.indexOf("36110")<0) S.house.gus.push("36110"); S.house.sjAdded = true; } } // [2026-12] 세종 확대: 한 번만 켜 줌
 migrateS();
+// 은행 주담대 평균 금리(한국은행, 매일 GitHub Actions가 data/rates.json에 받아 둠)
+var RATES = lsGet("rates", null);
+function bankRateNow(){ var v = S.house.bankRate; return (v===null||v===""||v===undefined) ? (RATES&&RATES.mort ? RATES.mort.v : 4.0) : +v; }
+setTimeout(function(){ fetch("data/rates.json", {cache:"no-store"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if(!j||!j.mort) return; var ch = !RATES || !RATES.mort || RATES.mort.v!==j.mort.v; RATES = j; lsSet("rates", j); if(ch) try{ render(); }catch(e){} }).catch(function(){}); }, 0);
 var INVRAW = lsGet("invest", null), INV = null; // 서버에서 받은 INVEST LAB 평가액 {date, v, inv, acc:{계좌명:{v,inv}}}
 // 설정에서 고른 계좌(S.invAcct)만 쓰기. 비어 있거나 그 계좌가 없으면 전체
 function refreshInv(){ var R = INVRAW; if(!R){ INV = null; return; } var k = S && S.invAcct, a = k && R.acc && R.acc[k];
@@ -2070,7 +2084,7 @@ function loanOptions(){
   })();
   // 3) 은행 주담대
   (function(){
-    var why = [], rate = +H.bankRate||0, ltv = H.region==="reg" ? (H.first?0.7:0.5) : (H.first?0.8:0.7), cap = H.region==="local" ? Infinity : 6e8;
+    var why = [], rate = bankRateNow(), ltv = H.region==="reg" ? (H.first?0.7:0.5) : (H.first?0.8:0.7), cap = H.region==="local" ? Infinity : 6e8;
     if(!inc) why.push("연소득을 넣어야 한도가 계산돼요");
     var byInc = inc ? pvOf((inc*0.4-od.dsr)/12, rate+(+H.stress||0), term) : 0, L = Math.max(0, Math.min(price*ltv, cap, byInc));
     out.push({ k:"bank", name:"은행 주담대", ok:!why.length, why:why, rate:rate, ltv:ltv, cap:cap, byInc:byInc, rule:"DSR 40% (+스트레스 "+(+H.stress||0)+"%p)", loan:why.length?0:L, note:"마통 한도도 빚으로 계산해요" });
@@ -2149,12 +2163,12 @@ document.addEventListener("change", function(e){
   var el = e.target, path = el.getAttribute && el.getAttribute("data-b"); if(!path) return;
   var keys = path.split("."), o = S; for(var i=0;i<keys.length-1;i++){ o = o[/^\d+$/.test(keys[i]) ? +keys[i] : keys[i]]; }
   var last = keys[keys.length-1], v;
-  if(el.type==="checkbox") v = el.checked; else if(el.dataset.bool) v = el.value==="1"; else if(el.type==="number" || el.dataset.num) v = num(el.value); else v = el.value;
+  if(el.dataset.auto && String(el.value).trim()==="") v = null; else if(el.type==="checkbox") v = el.checked; else if(el.dataset.bool) v = el.value==="1"; else if(el.type==="number" || el.dataset.num) v = num(el.value); else v = el.value;
   if(el.dataset.mult) v = v*(+el.dataset.mult);
   o[/^\d+$/.test(last) ? +last : last] = v; save(); render();
 });
 function inp(label, path, val, opt){ opt = opt||{}; var mult = opt.mult||1, v = opt.type==="text"||opt.type==="month"||opt.type==="date" ? val : (val==null||(opt.ph&&!val)?"":+(val/mult).toFixed(opt.dec==null?0:opt.dec));
-  return '<label><span>'+label+'</span><input type="'+(opt.type||"number")+'"'+(opt.type&&opt.type!=="number"?"":' inputmode="decimal" step="'+(opt.step||"any")+'"')+' data-b="'+path+'"'+(mult!==1?' data-mult="'+mult+'"':'')+' value="'+esc(v)+'"'+(opt.ph?' placeholder="'+esc(opt.ph)+'"':'')+'></label>'; }
+  return '<label><span>'+label+'</span><input type="'+(opt.type||"number")+'"'+(opt.type&&opt.type!=="number"?"":' inputmode="decimal" step="'+(opt.step||"any")+'"')+' data-b="'+path+'"'+(mult!==1?' data-mult="'+mult+'"':'')+' value="'+esc(v)+'"'+(opt.ph?' placeholder="'+esc(opt.ph)+'"':'')+(opt.auto?' data-auto="1"':'')+'></label>'; }
 
 // ================= 홈 =================
 var HOMEPOP = lsGet("homePop", "pop"), HOMESEC = lsGet("homeSec", "ev");
@@ -2437,7 +2451,7 @@ function renderSettings(){
       '<div class="f fg">'+'<label><span>지역</span><select data-b="house.region"><option value="local"'+(H.region==="local"?" selected":"")+'>지방 (비규제)</option><option value="metro"'+(H.region==="metro"?" selected":"")+'>수도권 (비규제)</option><option value="reg"'+(H.region==="reg"?" selected":"")+'>규제지역</option></select></label>'+'<label><span>집 종류</span><select data-b="house.kind"><option value="resale"'+(H.kind!=="new"?" selected":"")+'>기존 아파트 (매매)</option><option value="new"'+(H.kind==="new"?" selected":"")+'>분양 (신축)</option></select></label>'+'<label><span>전용면적</span><select data-b="house.area85" data-bool="1"><option value="1"'+(H.area85?" selected":"")+'>85㎡ 이하</option><option value="0"'+(!H.area85?" selected":"")+'>85㎡ 초과</option></select></label>'+'<label><span>대출 기간</span><select data-b="house.term" data-num="1">'+[10,15,20,30,40].map(function(y){ return '<option value="'+y+'"'+(+H.term===y?" selected":"")+'>'+y+'년</option></div></div>'; }).join("")+'</select></label>'+'</div>'+
       '<div class="f fg">'+'<label><span>생애최초</span><span class="chk"><input type="checkbox" data-b="house.first"'+(H.first?" checked":"")+'> 처음 사는 집</span></label>'+'<label><span>중개수수료 부가세</span><span class="chk"><input type="checkbox" data-b="house.vat"'+(H.vat?" checked":"")+'> 10% 포함</span></label>'+'</div>'+
       '<div class="f fg">'+inp("내 연소득(만원)","house.inc",H.inc,{mult:1e4})+inp("배우자 연소득(만원)","house.inc2",H.inc2,{mult:1e4})+inp("복무 중 월 저축(만원)","house.saveSvc",H.saveSvc,{mult:1e4,dec:1,ph:"비우면 가계부 평균"})+inp("소집해제 후 월 저축(만원)","house.saveAfter",H.saveAfter,{mult:1e4,dec:1})+'</div>'+
-      '<div class="f fg">'+inp("은행 금리(%)","house.bankRate",H.bankRate,{dec:2})+inp("보금자리 금리(%)","house.bogRate",H.bogRate,{dec:2})+inp("스트레스 금리(%p)","house.stress",H.stress,{dec:2})+inp("통장 이자(연 %)","house.cashRate",cashRate(),{dec:1})+'</div>'+
+      '<div class="f fg">'+inp("은행 금리(%)"+tip(RATES&&RATES.mort?"비워 두면 은행 주담대 평균 금리("+RATES.mort.v+"%, "+(+RATES.mort.m.slice(5))+"월, 한국은행)를 써요. 직접 적으면 그 값을 써요.":"비워 두면 은행 주담대 평균 금리를 써요."),"house.bankRate",H.bankRate,{dec:2,auto:1,ph:RATES&&RATES.mort?"평균 "+RATES.mort.v:"평균"})+inp("보금자리 금리(%)","house.bogRate",H.bogRate,{dec:2})+inp("스트레스 금리(%p)","house.stress",H.stress,{dec:2})+inp("통장 이자(연 %)","house.cashRate",cashRate(),{dec:1})+'</div>'+
       '<div class="f fg">'+inp("이사비(원)","house.moving",H.moving)+inp("등기·법무사 등(원)","house.etcCost",H.etcCost)+inp("계약금(%)","house.deposit",H.deposit)+(H.kind==="new"?inp("중도금(%)","house.midPct",H.midPct):'')+'</div>'+
     ''+''+tip('연봉은 취업 후 예상 연봉을 넣어요. 대출 한도를 정할 때 써요.')+'');
   var invs = sec("inv", "📈 투자", "", INVRAW ? invAcctPicker() : '<p class="note" style="margin-top:0;">로그인하면 INVEST LAB 평가금액을 가져와요.</p>');

@@ -1904,6 +1904,19 @@ body.v-ledger .fab{display:flex !important;}
 /* ===== [점검] 1000~1250px 홈 칸: 숫자가 잘려서 2×2로 · 안내 한 줄은 줄바꿈 허용 ===== */
 @media(min-width:1000px) and (max-width:1250px){ .ha-tiles .hometiles6{grid-template-columns:repeat(2,minmax(0,1fr)) !important;} }
 .hh-gauge small{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;}
+@media(min-width:761px) and (max-width:999px){ main{padding-left:20px !important;padding-right:20px !important;max-width:none !important;} }
+
+#v-settings .set-links .set-row{padding:12px 16px;}
+#v-settings .set-links .urlrow{display:flex;flex-wrap:wrap;gap:8px;}
+#v-settings .set-links .btn.small{color:var(--ink) !important;height:32px;min-height:32px;border-radius:99px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;font-size:13px;text-decoration:none;}
+.site-icon{width:14px;height:14px;flex:none;border-radius:3px;}
+
+#v-settings .set-links .urlrow,#view-settings .set-links .urlrow{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+#v-settings .set-links .btn.small,#view-settings .set-links .btn.small{width:100%;justify-content:center;white-space:nowrap;padding:0 8px !important;}
+@media(max-width:760px){
+ #v-settings .set-links .urlrow,#view-settings .set-links .urlrow{grid-template-columns:repeat(2,minmax(0,1fr));}
+ #v-settings .set-links .btn.small:last-child:nth-child(odd),#view-settings .set-links .btn.small:last-child:nth-child(odd){grid-column:1/-1;}
+}
 </style>
 </head>
 <body>
@@ -2521,6 +2534,9 @@ function renderSettings(){
     '<div class="section-title">계정</div><div class="set-group">'+acc.replace(/class="card set-card( open)?"/,'class="card set-card open set-inline"')+'</div>'+
     '<div class="section-title">앱</div><div class="set-group" id="setApp"></div>'+
     '<div class="section-title">내 정보</div><div class="set-group">'+svc+led+house+invs+'</div>'+
+    '<div class="section-title">바로가기</div><div class="set-group set-links"><div class="set-row"><div class="urlrow">'+
+    [["네이버 부동산","new.land.naver.com"],["청약홈","www.applyhome.co.kr"],["기금e든든","enhuf.molit.go.kr"],["실거래가","rt.molit.go.kr"]].map(function(x){ return '<a class="btn small" href="https://'+x[1]+'" target="_blank" rel="noopener noreferrer"><img class="site-icon" src="https://www.google.com/s2/favicons?sz=32&domain_url='+x[1]+'" alt="" onerror="this.remove()">'+x[0]+' ↗</a>'; }).join("")+
+    '</div></div></div>'+
   '</div>';
   $$("#setJump button").forEach(function(b){ b.onclick = function(){ openSetSec(b.dataset.j); }; });
   $$("[data-sett]").forEach(function(h){ h.onclick = function(e){ if(e.target.closest("button,input,select,a")) return; var id = h.dataset.sett, c = document.getElementById("set-"+id); SETOPEN[id] = !c.classList.contains("open"); c.classList.toggle("open", SETOPEN[id]); lsSet("setOpen", SETOPEN); }; });

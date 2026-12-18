@@ -1917,6 +1917,22 @@ body.v-ledger .fab{display:flex !important;}
  #v-settings .set-links .urlrow,#view-settings .set-links .urlrow{grid-template-columns:repeat(2,minmax(0,1fr));}
  #v-settings .set-links .btn.small:last-child:nth-child(odd),#view-settings .set-links .btn.small:last-child:nth-child(odd){grid-column:1/-1;}
 }
+
+/* 설정 줄 아이콘: 제목+설명 두 줄이면 두 줄 전체의 가운데 */
+.pcv-t > .mi-wrap{top:50% !important;transform:translateY(-50%);}
+
+/* 설정탭 아이콘: INVEST와 같게 18px, 글자와 9px */
+#v-settings h3 > .mi-wrap{margin-right:9px !important;vertical-align:-3px !important;width:18px;height:18px;position:relative;top:1px;}
+#v-settings h3 > .mi-wrap .mi,#v-settings .pcv-t > .mi-wrap .mi{width:18px !important;height:18px !important;}
+#v-settings .pcv-t{padding-left:27px !important;}
+/* 월·연 이동 ‹ 2026년 12월 ›: INVEST 캘린더처럼 알약 모양 칸 하나로 묶음 */
+.card-b .mnav{display:flex;width:max-content;margin-left:auto !important;margin-right:auto !important;background:var(--surface-3);border:1px solid var(--border-strong,var(--line));border-radius:999px;padding:2px;gap:0 !important;box-sizing:border-box;}
+.card-b .mnav .ibtn{width:30px !important;height:30px !important;border:none !important;background:transparent !important;border-radius:50% !important;}
+.card-b .mnav .ibtn:hover{background:var(--surface-2) !important;}
+.card-b .mnav b{padding:0 8px;font-weight:800;}
+/* i 아이콘: 옆 글자의 가운데 높이에 맞춤(제목처럼 큰 글자 옆에서 아래로 처지던 것) */
+.tipi{vertical-align:middle !important;top:-1px;}
+.card-h > .tipi{top:0;} .card-h.set-h > .tipi{top:1px;} th .tipi{top:-1px;}
 </style>
 </head>
 <body>
@@ -1973,6 +1989,38 @@ function fmtEok(n){ n = n||0; var a = Math.abs(n), s = n<0?"-":"";
   return s+Math.round(a).toLocaleString("ko-KR"); }
 function fmtEokW(n){ return (n<0?"-":"")+"₩"+fmtEok(Math.abs(n)); }
 function pctTxt(x, d){ return (x==null||isNaN(x)) ? "—" : x.toFixed(d==null?1:d)+"%"; }
+// 폰에서 그래프를 꾹 누른 채(0.3초) 좌우로 움직이면 그 시점 값이 따라오게 한다. 짧게 밀면 평소처럼 화면 스크롤.
+var __hapticLabel = null;
+function tinyHaptic(){
+  try{
+    if(navigator.vibrate && navigator.vibrate(10)) return;
+    if(!__hapticLabel){
+      var lb = document.createElement("label"); lb.setAttribute("aria-hidden","true");
+      lb.style.cssText = "position:fixed;left:-100px;top:-100px;width:1px;height:1px;opacity:0;pointer-events:none;";
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.setAttribute("switch",""); lb.appendChild(cb);
+      document.body.appendChild(lb); __hapticLabel = lb;
+    }
+    __hapticLabel.click();
+  }catch(e){}
+}
+function lifeScrub(c, show, hide){
+  c.style.webkitTouchCallout = "none"; c.style.webkitUserSelect = "none"; c.style.userSelect = "none";
+  var timer = null, active = false, sx = 0, sy = 0;
+  c.addEventListener("touchstart", function(e){
+    if(e.touches.length!==1){ clearTimeout(timer); return; }
+    var t = e.touches[0]; sx = t.clientX; sy = t.clientY; active = false; clearTimeout(timer);
+    timer = setTimeout(function(){ active = true; tinyHaptic(); show({clientX:sx, clientY:sy}); }, 300);
+  }, {passive:true});
+  c.addEventListener("touchmove", function(e){
+    var t = e.touches[0];
+    if(!active){ if(Math.abs(t.clientX-sx)>8 || Math.abs(t.clientY-sy)>8) clearTimeout(timer); return; }
+    if(e.cancelable) e.preventDefault();
+    show({clientX:t.clientX, clientY:t.clientY});
+  }, {passive:false});
+  function end(){ clearTimeout(timer); if(active){ active = false; hide(); } }
+  c.addEventListener("touchend", end); c.addEventListener("touchcancel", end);
+  c.addEventListener("contextmenu", function(e){ e.preventDefault(); });
+}
 function toast(msg){ var t = $("#toast"); if(typeof fxmIsOk==="function" && fxmIsOk(msg)) t.innerHTML = FXM_CHECK+esc(msg); else t.textContent = msg; t.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove("on"); }, 2200); }
 // 날짜(로컬)
 function ymd(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
@@ -3233,9 +3281,9 @@ function renderHouse(){
       if(px+14+tw <= r.width) L = px+14; else if(px-14-tw >= 0) L = px-14-tw; else L = Math.min(r.width-tw, Math.max(0, px-tw/2));
       tip.style.left = L+"px"; tip.style.top = (L===px+14 || L===px-14-tw) ? Math.min(r.height-th, Math.max(0, py-th/2))+"px" : (py > r.height/2 ? 2 : r.height-th-2)+"px"; };
     var hide = function(){ clearTimeout(hideT); hideT = setTimeout(function(){ tip.hidden = ln.hidden = dot.hidden = true; }, 1500); };
-    c.addEventListener("pointerdown", function(e){ show(e); try{ c.setPointerCapture(e.pointerId); }catch(er){} });
-    c.addEventListener("pointermove", function(e){ if(e.pointerType==="mouse" || e.buttons) show(e); });
-    c.addEventListener("pointerup", hide); c.addEventListener("pointercancel", hide); c.addEventListener("pointerleave", function(e){ if(e.pointerType==="mouse") hide(); });
+    c.addEventListener("pointerdown", function(e){ if(e.pointerType!=="mouse") return; show(e); try{ c.setPointerCapture(e.pointerId); }catch(er){} });
+    c.addEventListener("pointermove", function(e){ if(e.pointerType==="mouse") show(e); });
+    c.addEventListener("pointerup", function(e){ if(e.pointerType==="mouse") hide(); }); c.addEventListener("pointercancel", function(e){ if(e.pointerType==="mouse") hide(); }); lifeScrub(c, show, hide); c.addEventListener("pointerleave", function(e){ if(e.pointerType==="mouse") hide(); });
   })();
   renderApt(); watchAptLeft(); requestAnimationFrame(syncAptH);
   $$("#v-house [data-pick]").forEach(function(el){ el.onclick = function(){ if(el.classList.contains("no")){ toast("이 대출은 조건이 안 맞아요"); return; } S.house.pick = el.dataset.pick; save(); renderHouse(); }; });
@@ -3859,7 +3907,7 @@ function openApt(x){
     sec("🏢 단지 정보", "국토부 공동주택 단지정보")+'<div id="aInfo">'+skelRows(4)+'</div>'+
     '</div><div class="apane" data-p="price">'+
     sec("📈 가격 추이", x.repA+"㎡ 월별 중간")+'<div class="apbox">'+
-    '<div class="chart apchart" id="aChart" style="position:relative;touch-action:none;"><svg viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="none" style="height:120px;">'+(function(){ var mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals), Y = function(v){ return (Hh-4-(v-lo)/((hi-lo)||1)*(Hh-10)).toFixed(1); };
+    '<div class="chart apchart" id="aChart" style="position:relative;touch-action:pan-y;"><svg viewBox="0 0 '+W+' '+Hh+'" preserveAspectRatio="none" style="height:120px;">'+(function(){ var mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals), Y = function(v){ return (Hh-4-(v-lo)/((hi-lo)||1)*(Hh-10)).toFixed(1); };
       return [mx, (mx+mn)/2, mn].map(function(v){ return '<line class="apb-g" x1="0" x2="'+W+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/>'; }).join(""); })()+'<polyline class="ln" points="'+pts+'"/></svg>'+(function(){ var mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals), md = (mx+mn)/2, Y = function(v){ return Hh-4-(v-lo)/((hi-lo)||1)*(Hh-10); };
       return [mx, md, mn].map(function(v){ return '<span class="apb-y" style="top:'+(Y(v)-7).toFixed(1)+'px">'+eok(v)+'</span>'; }).join(""); })()+'<i class="apc-ln" hidden></i><i class="apc-dot" hidden></i><span class="apc-tip" hidden></span></div>'+
     '<div class="apb-x"><span>'+(APT?ymLabel(APT.months[0]):'')+'</span><span>'+(APT?ymLabel(APT.months[n]):'')+'</span></div>'+
@@ -3894,9 +3942,9 @@ function openApt(x){
         tip.innerHTML = '<b>'+ymLabel(APT.months[j])+'</b> '+eok(sp[j]); tip.hidden = ln.hidden = dot.hidden = false;
         var tw = tip.offsetWidth; tip.style.left = Math.min(r.width-tw, Math.max(0, px-tw/2))+"px"; };
       var hide = function(){ clearTimeout(hideT); hideT = setTimeout(function(){ tip.hidden = ln.hidden = dot.hidden = true; }, 1500); };
-      c.addEventListener("pointerdown", function(e){ show(e); try{ c.setPointerCapture(e.pointerId); }catch(er){} });
-      c.addEventListener("pointermove", function(e){ if(e.pointerType==="mouse" || e.buttons) show(e); });
-      c.addEventListener("pointerup", hide); c.addEventListener("pointercancel", hide); c.addEventListener("pointerleave", function(e){ if(e.pointerType==="mouse") hide(); });
+      c.addEventListener("pointerdown", function(e){ if(e.pointerType!=="mouse") return; show(e); try{ c.setPointerCapture(e.pointerId); }catch(er){} });
+      c.addEventListener("pointermove", function(e){ if(e.pointerType==="mouse") show(e); });
+      c.addEventListener("pointerup", function(e){ if(e.pointerType==="mouse") hide(); }); c.addEventListener("pointercancel", function(e){ if(e.pointerType==="mouse") hide(); }); lifeScrub(c, show, hide); c.addEventListener("pointerleave", function(e){ if(e.pointerType==="mouse") hide(); });
     })();
     $("#aGoal",sh).onclick = function(){ S.house.price = Math.round(x.repMed)*1e4; S.house.apt = x.name; S.house.region = "local"; save(); closeSheet(); renderHouse(); toast(x.name+" "+eok(x.repMed)+"으로 목표를 바꿨어요"); };
     loadAptInfo(x);
@@ -4716,12 +4764,13 @@ window.MI_SEL="h2,h3,h4,.lbl,.t,.evh,.at-label,.pcv-t,.loandd > summary,.subs-me
     var r = el.getBoundingClientRect(), w = tp.offsetWidth, h = tp.offsetHeight;
     var l = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width/2 - w/2)), t = r.bottom + 8; if(t + h > innerHeight - 8) t = Math.max(8, r.top - h - 8);
     tp.style.left = l+"px"; tp.style.top = t+"px"; }
-  function hide(){ cur = null; tp.style.display = "none"; }
-  document.addEventListener("mouseover", function(e){ var el = e.target.closest && e.target.closest(".tipi"); if(el) show(el); });
-  document.addEventListener("mouseout", function(e){ var el = e.target.closest && e.target.closest(".tipi"); if(el && !(e.relatedTarget && el.contains(e.relatedTarget))) hide(); });
+  var pin = false;
+  function hide(){ cur = null; pin = false; tp.style.display = "none"; }
+  document.addEventListener("mouseover", function(e){ var el = e.target.closest && e.target.closest(".tipi"); if(el && el!==cur) show(el); });
+  document.addEventListener("mouseout", function(e){ var el = e.target.closest && e.target.closest(".tipi"); if(el && !pin && !(e.relatedTarget && el.contains(e.relatedTarget))) hide(); });
   document.addEventListener("focusin", function(e){ var el = e.target.closest && e.target.closest(".tipi"); if(el) show(el); });
-  document.addEventListener("focusout", function(e){ if(e.target.closest && e.target.closest(".tipi")) hide(); });
-  document.addEventListener("click", function(e){ var el = e.target.closest && e.target.closest(".tipi"); if(el){ e.preventDefault(); e.stopPropagation(); show(el); } else hide(); }, true);
+  document.addEventListener("focusout", function(e){ if(!pin && e.target.closest && e.target.closest(".tipi")) hide(); });
+  document.addEventListener("click", function(e){ var el = e.target.closest && e.target.closest(".tipi"); if(el){ e.preventDefault(); e.stopPropagation(); show(el); pin = true; } else hide(); }, true);
   window.addEventListener("scroll", hide, true); window.addEventListener("resize", hide);
   var busy = false;
   function mv(){ busy = false; if(cur && !cur.offsetParent) hide(); document.querySelectorAll(".tipi.mv:not([data-moved])").forEach(function(el){

@@ -2227,7 +2227,7 @@ function pickedLoan(opts){
 }
 // 목표 계산: 지금 순자산 + 매달 저축(+수익률) + 전역 때 군적금 매칭·이자
 function milBonus(){ var m = 0, ym = null; S.savs.forEach(function(s){ if(s.kind==="mil"){ var c = savCalc(s); m += c.match + c.interest; ym = ym && ym>c.end ? ym : c.end; } }); return { amt:m, ym:ym || ymOf(svcEnd()) }; }
-function monthlySaveAt(ym){ var H = S.house, endYm = ymOf(svcEnd()); if(ymDiff(ym, endYm) >= 0){ var a = +H.saveSvc||0; if(!a){ var v = avgSave(); a = v!=null ? Math.max(0,v) : 0; } return a; } return +H.saveAfter||0; }
+function monthlySaveAt(ym){ var H = S.house, endYm = ymOf(svcEnd()); if(ymDiff(ym, endYm) >= 0){ var a = +H.saveSvc||0; if(!a){ var v = avgSave(); a = v!=null ? Math.max(0,v) : milDeposit(ym); /* 가계부 기록이 없으면 군적금 납입액만이라도 셈 */ } return a; } return +H.saveAfter||0; }
 // 인베스트랩 기록으로 매달 투자 원금이 얼마씩 늘었는지(최근 6개월 평균) — 설정에서 고른 계좌 기준
 function invMonthlyAuto(){
   var R = INVRAW, h = R && R.hist; if(!h) return { amt:0, n:0 };
@@ -2276,6 +2276,11 @@ function show(v){ CUR = v; lsSet("view", v); $$(".view").forEach(function(x){ x.
 $("#tabs").addEventListener("click", function(e){ var b = e.target.closest("button[data-v]"); if(!b) return; if(b.dataset.v==="settings") goSet(); else show(b.dataset.v); });
 // PC 헤더 시계 (인베스트랩과 같은 형식: 오전/오후 h:mm)
 function renderClock(){ var el = $("#topClock"); if(!el) return; var d = new Date(), h = d.getHours(), h12 = h%12||12; var t = (h<12?"오전":"오후")+" "+h12+":"+String(d.getMinutes()).padStart(2,"0"); if(el.textContent!==t) el.textContent = t; } // 분이 바뀔 때만
+// 앱을 켜 둔 채 자정이 지나면 오늘 날짜와 이번 달을 새로 맞춤
+function rollDay(){ var n = new Date(); n.setHours(0,0,0,0); if(n.getTime()===TODAY.getTime()) return; var old = NOWYM; TODAY = n; NOWYM = ymOf(n);
+  if(LYM===old){ LYM = NOWYM; DSEL = ""; } if(LYEAR===+old.slice(0,4)) LYEAR = +NOWYM.slice(0,4);
+  if(!document.documentElement.classList.contains("sheet-open")) render(); }
+setTimeout(function(){ setInterval(rollDay, 20000); document.addEventListener("visibilitychange", function(){ if(!document.hidden) rollDay(); }); }, 0);
 renderClock(); setInterval(renderClock, 1000);
 function render(){ refreshInv(); ({ subs:renderSubs, home:renderHome, service:renderService, ledger:renderLedger, assets:renderAssets, house:renderHouse, settings:renderSettings }[CUR] || renderHome)(); }
 function openSheet(html, onMount){ $("#sheet").classList.remove("afsheet","afq"); $("#sheet").innerHTML = html; $("#sheetBg").classList.add("on"); document.documentElement.classList.add("sheet-open"); if(onMount) onMount($("#sheet")); }
@@ -2584,6 +2589,7 @@ function renderSettings(){
   var invs = sec("inv", "📈 투자", "", INVRAW ? invAcctPicker() : '<p class="note" style="margin-top:0;">로그인하면 INVEST LAB 평가금액을 가져와요.</p>');
   var acc = sec("acct", "👤 계정", "", '<div style="display:flex;align-items:center;gap:10px;"><div class="syncline" id="setSyncSt" style="flex:1;min-width:0;">'+syncLineHtml()+'</div>'+
     '<button class="btn sm" id="setSyncBtn">'+(a?"지금 동기화":"로그인")+'</button></div>'+
+    (lsGet("conflictBak",null) ? '<div class="kv" style="margin-top:8px;align-items:center;"><span>바뀌기 전 내용</span><button class="btn sm" id="setUndoBtn">되돌리기</button></div>' : '')+
     (a ? '<div class="kv" style="margin-top:8px;"><span>계정</span><b>'+esc(a.id)+'</b></div><p class="note">INVEST LAB과 같은 계정이에요. 바꾸면 자동 저장돼요.</p>'
        : '<p class="note">로그인하면 다른 기기에서도 같은 내용이 보이고, 투자 금액도 자동으로 들어와요.</p>'));
   $("#v-settings").innerHTML = '<div class="set-wrap">'+
@@ -2598,6 +2604,7 @@ function renderSettings(){
   $$("[data-sett]").forEach(function(h){ h.onclick = function(e){ if(e.target.closest("button,input,select,a")) return; var id = h.dataset.sett, c = document.getElementById("set-"+id); SETOPEN[id] = !c.classList.contains("open"); c.classList.toggle("open", SETOPEN[id]); lsSet("setOpen", SETOPEN); }; });
   $("#setCats").onclick = function(){ openSheet("", function(sh){ catEditor(sh, function(){ closeSheet(); renderSettings(); }); }); };
   $("#setImport").onclick = startImport;
+  if($("#setUndoBtn")) $("#setUndoBtn").onclick = restoreConflictBak;
   $("#setSyncBtn").onclick = function(){ if(acct()) syncPull(); else $("#syncSt").click(); };
 }
 
@@ -3333,9 +3340,9 @@ async function loadBt(force){
     for(var k=0;k<8;k++){ r = await api("GET","/api/backtest"+(force&&k===0?"?force=1":"")); if(!r.ok || (r.j.r && r.j.months) || !r.j.pending) break; }
     var got = r && r.ok && r.j.r && r.j.months && r.j.r[a] && r.j.r[a].length > 12;
     if(got){ BT = r.j; BT.t = Date.now(); lsSet("bt", BT); INVCACHE = null; }
-    else if(!r.ok){ var e = r.j && r.j.error || ""; btErr = /internal error|reference/i.test(e) ? "과거 데이터를 못 불러왔어요 (워커 오류)" : e ? e : "과거 데이터를 못 불러왔어요 (응답 "+r.status+")"; }
+    else if(!r.ok){ var e = r.j && r.j.error || ""; btErr = /internal error|reference/i.test(e) ? "자료를 못 불러왔어요" : e ? e : "자료를 못 불러왔어요"; }
     else if(r.j.pending){ btErr = "과거 데이터를 아직 받는 중이에요 (남은 "+r.j.pending+"개) · 잠시 뒤 다시 시도"; }
-    else { btErr = "과거 데이터가 비어 있어요 (워커 응답 형식 확인 필요)"; }
+    else { btErr = "자료를 못 불러왔어요"; }
   }catch(e){ btErr = "서버에 연결할 수 없어요"; }
   btBusy = false; if(CUR==="house") renderHouse(); if(CUR==="home") renderHome(); }
 function invSim(goal, maxK){
@@ -4308,6 +4315,10 @@ function setSync(t, cls){ SYNC = { t:t, cls:cls||"" }; var el = $("#syncSt"); el
   ["#setBtn","#setTab"].forEach(function(q){ var b = $(q); if(b) b.classList.toggle("warn", cls!=="ok"); });
   var s = $("#setSyncSt"); if(s) s.innerHTML = syncLineHtml(); }
 function syncLineHtml(){ return '<span class="dot '+esc(SYNC.cls)+'"></span><span>'+esc(SYNC.t||"확인 중…")+'</span>'; }
+// 덮어쓰기 전 내용을 이 기기에 한 벌 남김(설정 › 계정에서 되돌리기)
+function saveConflictBak(d){ if(d) lsSet("conflictBak", { t:Date.now(), data:d }); }
+function restoreConflictBak(){ var b = lsGet("conflictBak", null); if(!b || !confirm("바뀌기 전 내용으로 되돌릴까요?\n지금 내용은 사본으로 남아요.")) return;
+  saveConflictBak(JSON.parse(JSON.stringify(S))); S = deepMerge(DEFAULT, b.data); migrateLed(); migrateS(); save(); render(); toast("되돌렸어요"); }
 async function syncPull(){
   if(!acct()){ setSync("로그인 안 됨"); return; }
   try{
@@ -4318,8 +4329,8 @@ async function syncPull(){
     var su = r.j.updated||0, lu = lsGet("syncUpd",0);
     if(r.j.data && su>lu && !lsGet("dirty",false)){ S = deepMerge(DEFAULT, r.j.data); migrateLed(); migrateS(); lsSet("data", S); lsSet("syncUpd", su); }
     else if(r.j.data && su>lu && lsGet("dirty",false)){
-      if(confirm("다른 기기에서도 LIFE LAB 내용이 바뀌었어요.\n\n[확인] 서버 내용으로 바꾸기\n[취소] 이 기기 내용으로 덮어쓰기")){ S = deepMerge(DEFAULT, r.j.data); migrateLed(); migrateS(); lsSet("data", S); lsSet("syncUpd", su); lsSet("dirty", false); }
-      else await syncPush(true);
+      if(confirm("다른 기기에서도 LIFE LAB 내용이 바뀌었어요.\n\n[확인] 서버 내용으로 바꾸기\n[취소] 이 기기 내용으로 덮어쓰기")){ saveConflictBak(S); S = deepMerge(DEFAULT, r.j.data); migrateLed(); migrateS(); lsSet("data", S); lsSet("syncUpd", su); lsSet("dirty", false); }
+      else { saveConflictBak(r.j.data); await syncPush(true); }
     }
     else if(lsGet("dirty",false) || !r.j.data) await syncPush();
     setSync("저장됨","ok"); render();

@@ -1937,6 +1937,9 @@ body.v-ledger .fab{display:flex !important;}
 .dq-dir{display:grid !important;grid-template-columns:repeat(3,1fr);gap:8px;}
 .dq-dir .btn{width:100%;justify-content:center;white-space:nowrap;}
 #v-ledger .led .led-it .a.tup{color:var(--ink-muted) !important;}
+/* 접기 화살표 모양 통일(▾ → 선 화살표) */
+.howto > summary::after,.aptmkt > summary::after,.invset > summary::after{content:"" !important;display:inline-block;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-3px) rotate(45deg);margin-left:7px;opacity:.75;}
+.howto[open] > summary::after,.aptmkt[open] > summary::after,.invset[open] > summary::after{transform:translateY(1px) rotate(-135deg);}
 </style>
 </head>
 <body>

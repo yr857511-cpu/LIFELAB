@@ -1936,7 +1936,11 @@ body.v-ledger .fab{display:flex !important;}
 .topup-btn{height:22px !important;padding:0 8px !important;font-size:11.5px !important;margin-left:6px;vertical-align:middle;}
 .dq-dir{display:grid !important;grid-template-columns:repeat(3,1fr);gap:8px;}
 .dq-dir .btn{width:100%;justify-content:center;white-space:nowrap;}
-.led-it .a.top{color:var(--ink-muted);}
+#v-ledger .led .led-it .a.tup{color:var(--ink-muted) !important;}
+
+/* [2026-12] 월 구조: 머리줄 밑 선 없이, 내용 칸도 머리줄과 같은 색(혼자 까맣게 보이지 않게) */
+.ledm-secs .led-grp > .led-sec{border-bottom:0 !important;}
+.ledm-secs .led-grp > .card-b{background:rgba(255,255,255,.035);}
 </style>
 </head>
 <body>
@@ -2673,6 +2677,7 @@ function renderLedger(){
   var fb = $("#fixFill"); if(fb) fb.onclick = function(){ lastFixTemplate(LYM).forEach(function(x){ S.led.push({ id:uid(), date:LYM+"-01", g:"fix", memo:x.memo, amt:x.amt }); }); save(); renderLedger(); toast("고정지출을 넣었어요. 금액이 다르면 눌러서 고치세요"); };
   $$("#v-ledger [data-add]").forEach(function(b){ b.onclick = function(){ openEntry(null, b.dataset.add); }; });
   $$("#v-ledger [data-gosubs]").forEach(function(b){ b.onclick = function(){ show("subs"); }; });
+  $$("#v-ledger button[data-addtop]").forEach(function(b){ b.onclick = function(){ openDay(null, LYM===NOWYM ? ymd(TODAY) : LYM+"-01"); }; });
   $$("#v-ledger button[data-goday]").forEach(function(b){ b.onclick = function(){ LMODE = "day"; lsSet("ledMode","day"); renderLedger(); }; });
   $$("#v-ledger .led-it").forEach(function(r){ r.onclick = function(){ if(r.dataset.goday){ LMODE = "day"; lsSet("ledMode","day"); renderLedger(); return; } openEntry(S.led.find(function(x){ return x.id===r.dataset.id; })); }; });
 }
@@ -2683,10 +2688,10 @@ function ledgerMonthHtml(){
   var group = function(g){
     var items = L.filter(function(x){ return x.g===g; }).sort(function(a,b){ return a.date<b.date?-1:a.date>b.date?1:0; }), sum = items.reduce(function(t,x){ return t+x.amt; },0);
     var dayRow = '';
-    if(g==="live"){ var lv = s.day ? -s.dOut : 0; sum = lv; dayRow = s.day ? '<div class="led-it dayrow" data-goday="1"><span class="m">매일 가계부 <span class="muted">'+s.dOutN+'건 · 눌러서 보기</span></span><span class="a">'+fmtW(-lv)+'</span></div>' : ''; }
+    if(g==="live"){ var lv = s.day ? -s.dOut : 0; sum = lv; var tn = dayMonth(LYM).filter(function(x){ return x.top; }), tsum = dayTopUp(LYM); dayRow = (tn.length ? '<div class="led-it dayrow" data-goday="1"><span class="m">생활비 추가 입금 <span class="muted">'+tn.length+'건</span></span><span class="a tup">+'+fmtW(tsum)+'</span></div>' : '') + (s.day ? '<div class="led-it dayrow" data-goday="1"><span class="m">매일 가계부 <span class="muted">'+s.dOutN+'건 · 눌러서 보기</span></span><span class="a">'+fmtW(-lv)+'</span></div>' : ''); }
     else if(g==="inv" && s.sub){ sum -= s.sub; dayRow = '<div class="led-it dayrow" data-gosubs="1"><span class="m">주택청약 <span class="muted">자동</span></span><span class="a iv">'+fmtW(s.sub)+'</span></div>'; }
     else if(s.day && g==="in" && s.dIn){ var dv = g==="in" ? s.dIn : -s.dOut; sum += dv; dayRow = '<div class="led-it dayrow" data-goday="1"><span class="m">매일 가계부 '+(g==="in"?"들어온 돈":"쓴 돈")+' <span class="muted">'+(g==="in"?s.dInN:s.dOutN)+'건</span></span><span class="a '+(dv<0?"":"pos")+'">'+fmtW(Math.abs(dv))+'</span></div>'; }
-    return '<div class="card"><div class="card-h"><h3>'+G_LABEL[g]+'</h3><span class="sub">'+(g==="live" ? (s.dOutN||0)+'건' : (items.length+(dayRow?(g==="inv"?1:g==="in"?s.dInN:s.dOutN):0))+'개')+'</span><span class="sp"></span><b class="'+(sum<0?"":sum>0?"pos":"")+'">'+fmtW(Math.abs(sum))+'</b>'+(g==="live" ? '<button class="btn sm" data-goday="1" aria-label="매일 가계부로">›</button>' : '<button class="btn sm" data-add="'+g+'" aria-label="'+G_LABEL[g]+' 추가">＋</button>')+'</div><div class="card-b" style="padding-top:2px;padding-bottom:6px;">'+
+    return '<div class="card"><div class="card-h"><h3>'+G_LABEL[g]+'</h3><span class="sub">'+(g==="live" ? (s.dOutN||0)+'건' : (items.length+(dayRow?(g==="inv"?1:g==="in"?s.dInN:s.dOutN):0))+'개')+'</span><span class="sp"></span><b class="'+(sum<0?"":sum>0?"pos":"")+'">'+fmtW(Math.abs(sum))+'</b>'+(g==="live" ? '<button class="btn sm" data-addtop="1" aria-label="생활비 추가">＋</button><button class="btn sm" data-goday="1" aria-label="매일 가계부로">›</button>' : '<button class="btn sm" data-add="'+g+'" aria-label="'+G_LABEL[g]+' 추가">＋</button>')+'</div><div class="card-b" style="padding-top:2px;padding-bottom:6px;">'+
       (g==="fix" && tpl.length ? '<button class="btn" id="fixFill" style="width:100%;margin:8px 0;">📌 지난 고정지출 '+tpl.length+'개 넣기 ('+fmtW(tpl.reduce(function(t,x){ return t+x.amt; },0))+')</button>' : '')+
       (items.length||dayRow ? '<div class="led">'+dayRow+items.map(function(x){ return '<div class="led-it" data-id="'+x.id+'"><span class="m">'+esc(x.memo||"(메모 없음)")+'</span>'+(g!=="fix"&&x.src!=="xlsx"&&x.date.slice(8)!=="01"?'<span class="c">'+(+x.date.slice(8))+'일</span>':'')+'<span class="a '+(x.amt>0?"pos":g==="inv"?"iv":"")+'">'+fmtW(Math.abs(x.amt))+'</span></div>'; }).join("")+'</div>' : (g==="fix"&&tpl.length ? '' : '<div class="empty" style="padding:12px;">없음</div>'))+
     '</div></div>';
@@ -2787,7 +2792,7 @@ function ledgerDayHtml(){
 function dayAmt(v){ return v>0 ? '<span class="pos">'+fmtW(v)+'</span>' : fmtW(-v); }
 function dayGroupHtml(d, items){ items = items.map(function(x,i){ return [x,i]; }).sort(function(a,b){ return ((b[0].amt>0)-(a[0].amt>0)) || (a[1]-b[1]); }).map(function(p){ return p[0]; }); /* 같은 날은 수입이 위로 */ var o = 0, n = 0; items.forEach(function(x){ if(x.top) return; if(x.amt<0) o -= x.amt; else n += x.amt; });
   return '<div class="led-day"><span>'+(+d.slice(5,7))+"월 "+(+d.slice(8))+"일 ("+"일월화수목금토"[pd(d).getDay()]+')</span><span>'+(function(){ var ni = items.filter(function(x){ return x.amt>0 && !x.top; }).length, no = items.filter(function(x){ return x.amt<0; }).length, a = [];
-      if(ni>1) a.push('<span class="pos">'+fmtW(n)+'</span>'); if(no>1) a.push(fmtW(o)); return a.join(' · '); })() /* 같은 종류가 2개 이상일 때만 합계(한 개면 아래 줄과 같은 숫자라 뺌), 수입 먼저 */+'</span></div>'+items.map(function(x){ return '<div class="led-it" data-day="'+x.id+'">'+dCatDot(x.cat||"기타","sm")+'<span class="m">'+esc(x.memo||x.cat||"")+(x.memo&&x.cat?' <span class="muted">'+esc(x.cat)+'</span>':'')+'</span><span class="a'+(x.top?' top':'')+'">'+(x.top ? '+'+Math.abs(x.amt).toLocaleString("ko-KR") : dayAmt(x.amt))+'</span></div>'; }).join(""); }
+      if(ni>1) a.push('<span class="pos">'+fmtW(n)+'</span>'); if(no>1) a.push(fmtW(o)); return a.join(' · '); })() /* 같은 종류가 2개 이상일 때만 합계(한 개면 아래 줄과 같은 숫자라 뺌), 수입 먼저 */+'</span></div>'+items.map(function(x){ return '<div class="led-it" data-day="'+x.id+'">'+dCatDot(x.cat||"기타","sm")+'<span class="m">'+esc(x.memo||x.cat||"")+(x.memo&&x.cat?' <span class="muted">'+esc(x.cat)+'</span>':'')+'</span><span class="a'+(x.top?' tup':'')+'">'+(x.top ? '+'+Math.abs(x.amt).toLocaleString("ko-KR") : dayAmt(x.amt))+'</span></div>'; }).join(""); }
 // ---- 달력 보기: 날짜마다 쓴 돈, 누르면 아래에 그날 내역 ----
 var DVIEW = lsGet("dayView2","cal"), DSEL = ""; // [2026-12] 달력이 기본
 function calAmt(v){ return v>=10000 ? (v/10000).toFixed(v>=100000?0:1).replace(/\.0$/,"")+"만" : v.toLocaleString("ko-KR"); }

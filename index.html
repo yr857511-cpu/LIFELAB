@@ -1940,6 +1940,18 @@ body.v-ledger .fab{display:flex !important;}
 /* 접기 화살표 모양 통일(▾ → 선 화살표) */
 .howto > summary::after,.aptmkt > summary::after,.invset > summary::after{content:"" !important;display:inline-block;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-3px) rotate(45deg);margin-left:7px;opacity:.75;}
 .howto[open] > summary::after,.aptmkt[open] > summary::after,.invset[open] > summary::after{transform:translateY(1px) rotate(-135deg);}
+/* 연간 표: 폰에서 다섯 칸이 다 보이게 */
+@media(max-width:760px){
+  #v-ledger .tbl.yr{min-width:0 !important;width:100% !important;table-layout:fixed;}
+  #v-ledger .tbl.yr th,#v-ledger .tbl.yr td{padding-left:3px !important;padding-right:3px !important;font-size:12.5px !important;letter-spacing:-.02em;}
+  #v-ledger .tbl.yr td b{font-size:12.5px !important;}
+  #v-ledger .tbl.yr th:first-child,#v-ledger .tbl.yr td:first-child{width:52px;padding-left:16px !important;}
+  #v-ledger .tbl.yr th:last-child,#v-ledger .tbl.yr td:last-child{padding-right:16px !important;width:24%;}
+}
+/* 그래프 글자가 선에 안 겹치게: 필요한 돈은 왼쪽, 눈금은 오른쪽 */
+.chart .cx-goal{left:0 !important;right:auto !important;}
+.chart .cx-yl{left:auto !important;right:0 !important;}
+.dsum.dsum1{grid-template-columns:1fr !important;}
 </style>
 </head>
 <body>
@@ -2143,7 +2155,7 @@ function ledSum(ym){ var L = ledMonth(ym), r = { inc:0, fix:0, etc:0, n:L.length
 // [2026-12] 화면용(월 구조·연간): 그 달에 '기타' 항목이 없으면 매일 가계부 기록을 기타로 더해서 보여 줌(겹쳐 세지 않음). 예상 계산(ledSum)은 그대로
 function ledSumView(ym){ var r = ledSum(ym), L = ledMonth(ym), dIn = dayIncome(ym), dOut = daySpent(ym), dn = dayMonth(ym).length;
   r.day = 0; if(dn && !L.some(function(x){ return x.g==="etc" && /생활비/.test(x.memo||""); })){ r.day = dn; r.inc += dIn; r.etc += -dOut; r.out += dOut; r.net = r.inc + r.fix + r.etc; r.cash = r.net - r.inv; r.n += dn; r.dInN = dayMonth(ym).filter(function(x){ return x.amt>0 && !x.top; }).length; r.dOutN = dayMonth(ym).filter(function(x){ return x.amt<0; }).length; r.dIn = dIn; r.dOut = dOut; } r.sub = autoSubs(ym); if(r.sub){ r.inv += r.sub; r.cash = r.net - r.inv; } return r; }
-function avgSave(){ var t = 0, k = 0; for(var j=1;j<=3;j++){ var s = ledSum(ymAdd(NOWYM,-j)); if(s.n){ t += s.net; k++; } } return k ? t/k : null; }
+function avgSave(){ var t = 0, k = 0; for(var j=1;j<=3;j++){ var m0 = ymAdd(NOWYM,-j); if(ledSum(m0).n){ t += ledSumView(m0).net; k++; } } /* 매일 가계부에 쓴 돈도 뺀 진짜 저축 */ return k ? t/k : null; }
 function lastFixTemplate(ym){ for(var j=1;j<=24;j++){ var L = ledMonth(ymAdd(ym,-j)).filter(function(x){ return x.g==="fix"; }); if(L.length) return L; } return []; }
 // ================= 계산: 대출 =================
 function pmt(L, ratePct, years){ var r = ratePct/100/12, n = years*12; if(!L) return 0; return r ? L*r/(1-Math.pow(1+r,-n)) : L/n; }
@@ -2243,9 +2255,11 @@ function invMonthlyAuto(){
 function invMonthly(){ var m = +S.house.invMonthly; return m>0 ? m : invMonthlyAuto().amt; }
 // 달마다 돈 흐름: 복무 중엔 인베스트랩 적립 + 생활 저축, 소집해제 뒤엔 월 저축 중 '소집해제 후 적립'만큼 투자, 남는 건 현금
 function milMaturity(){ var t = 0, ym = null; S.savs.forEach(function(s){ if(s.kind==="mil"){ var c = savCalc(s); t += c.total; ym = ym && ym>c.end ? ym : c.end; } }); return { amt:t, ym:ym || ymOf(svcEnd()) }; }
+function saveTotalAt(ym){ var f = monthFlow(ym); return f.inv + f.cash; } // 저축 + 투자 (한 달에 모으는 돈 전부)
 function monthFlow(ym){
   var endYm = ymOf(svcEnd()), save = monthlySaveAt(ym);
-  if(ymDiff(ym, endYm) >= 0) return { inv:invMonthly(), cash:save };
+  if(ymDiff(ym, endYm) >= 0){ var iv = invMonthly(), rest = Math.max(0, save-iv); // 저축 안에서 투자하는 것으로 셈(두 번 더하지 않음). 군적금은 최소로 보장
+    return { inv:iv, cash:+S.house.saveSvc>0 ? rest : Math.max(rest, milDeposit(ym)) }; }
   var ia = +S.house.invAfter>0 ? +S.house.invAfter : invMonthly(), tot = Math.max(save, ia);
   return { inv:ia, cash:tot-ia };
 }
@@ -2316,11 +2330,11 @@ function fxmGoalCheck(goal, net){ try{ var k = String(Math.round(goal/1e6)); if(
 function renderHome(){
   var t = totals(), months = svcMonths(), cur = months.find(function(m){ return m.ym===NOWYM; }), end = svcEnd(), H = S.house;
   var st = pd(S.svc.start), totalDays = Math.round((end-st)/86400000)+1, done = Math.max(0, Math.min(totalDays, Math.round((TODAY-st)/86400000)+1));
-  var dday = Math.round((end-TODAY)/86400000), ls = ledSum(NOWYM);
+  var dday = Math.round((end-TODAY)/86400000), ls = ledSumView(NOWYM);
   var opts = loanOptions(), pk = pickedLoan(opts), goal = pk.equity, prog = goal>0 ? Math.max(0, Math.min(100, t.net/goal*100)) : 0, fc = forecast(goal), pj = { hit:fc.hit, pts:fc.pts }, need = needMonthly(goal); if(CUR==="home") fxmGoalCheck(goal, t.net);
   try{ localStorage.setItem("lifelab_goalSnap", JSON.stringify({ t:H.target, goal:goal, net:t.net, ts:Date.now() })); }catch(eG){} // 인베스트랩 '내 돈 점검'에서 씀
   var sp = daySpent(NOWYM), bd = +S.dayBudget||0, inc = dayIncome(NOWYM), nDay = dayMonth(NOWYM).length, subN = autoSubs(NOWYM);
-  var monthLeft = nDay || inc ? inc - sp - subN : (ls.n ? ls.net : null);
+  var monthLeft = ls.inc>0 ? ls.net : null;   // 월 구조 월급까지 합친 수입 기준
   if(bd) bd = bd + dayTopUp(NOWYM);   // 예산 = 생활비 + 추가 입금 (청약은 남은 예산에서만 뺌)
   var savTot = S.savs.reduce(function(a,s){ return a + savCalc(s).total; }, 0);
   var late = pj.hit ? -ymDiff(pj.hit, H.target) : null; // +면 목표보다 늦음
@@ -2338,7 +2352,7 @@ function renderHome(){
       '<div data-hp="saved" style="margin-top:14px;"><div class="bar hhbar"><i style="width:'+prog.toFixed(1)+'%"></i><span class="hhp'+(prog>=14?" in":"")+'" style="'+(prog>=14?'right:calc('+(100-prog).toFixed(1)+'% + 7px)':'left:calc(max(18px, '+prog.toFixed(1)+'%) + 6px)')+'">'+prog.toFixed(0)+'%</span></div><div class="bar-row"><span>모은 돈 <b>'+fmtEok(Math.max(0,t.net))+'</b></span><span>남은 돈 <b>'+(goal-t.net>0?fmtEok(goal-t.net):"없음")+'</b></span></div></div>'+
       '</div><div class="hh-stats">'+
         '<div data-hp="when"><span>살 수 있는 때'+(fc.sim?' · '+invAssetKey().toUpperCase():'')+'</span><b class="'+(late==null||late>0?"neg":"pos")+'">'+(pj.hit?ymLabelK(pj.hit):"20년+")+'</b><small>'+(late==null?"지금 속도론 어려워요":late>0?"목표보다 "+late+"달 늦어요":late<0?"목표보다 "+(-late)+"달 빨라요":"딱 목표 때예요")+'</small></div>'+
-        '<div data-hp="need"><span>제때 사려면</span><b>'+(need==null?"—":"매달 "+fmtEok(need))+'</b><small>지금 한 달 저축 '+fmtEok(Math.max(0,monthlySaveAt(NOWYM)))+'</small></div>'+
+        '<div data-hp="need"><span>제때 사려면</span><b>'+(need==null?"—":"매달 "+fmtEok(need))+'</b><small>지금 한 달 저축 '+fmtEok(Math.max(0,saveTotalAt(NOWYM)))+'</small></div>'+
       invNeedHtml(goal, H.target).replace('class="hh-gauge"','class="hh-gauge" data-hp="inv"')+'</div>'+
     '</div><div class="hh-chart">'+homeTimelineHtml(pj, H.target)+'</div></div>'+'<!--STATUS-->'+
   '</div>';
@@ -2405,7 +2419,7 @@ function renderHome(){
   var tiles = '<div class="tiles hometiles6">'+
     tile("service","acc","🎖️ 소집해제까지", dday>0?"D-"+dday:dday===0?"D-DAY":"완료", Math.round(done/totalDays*100)+'% · '+ymd(end).slice(2).replace(/-/g,"."), done/totalDays*100)+
     tile("service","","💵 이번 달 월급", cur?fmtManW(cur.total):"—", cur?RANKS[cur.rank]+" 봉급 "+fmtMan(cur.pay):"복무 기간 아님")+
-    tile("ledger", (bd&&sp+subN>bd)||(monthLeft!=null&&monthLeft<0)?"neg":"", "📒 이번 달 쓴 돈", fmtManW(sp), (monthLeft!=null&&monthLeft<0&&Math.round(-monthLeft)!==Math.round(sp)) ? '<span class="neg">번 돈보다 '+fmtMan(-monthLeft)+' 더 씀</span>' : bd?(sp<=bd?"예산 남은 "+fmtMan(bd-sp):"예산 "+fmtMan(sp-bd)+" 넘음"):nDay+"건", bd?sp/bd*100:null)+
+    tile("ledger", (bd ? sp+subN>bd : monthLeft!=null&&monthLeft<0)?"neg":"", "📒 이번 달 쓴 돈", fmtManW(sp), bd ? (sp+subN<=bd ? "남은 예산 "+fmtMan(bd-sp-subN) : '<span class="neg">예산 '+fmtMan(sp+subN-bd)+" 넘음</span>")   : (monthLeft!=null&&monthLeft<0) ? '<span class="neg">번 돈보다 '+fmtMan(-monthLeft)+' 더 씀</span>' : dayMonth(NOWYM).filter(function(x){ return x.amt<0; }).length+"건", bd?(sp+subN)/bd*100:null)+
     (t.mInt ? tile("assets","neg","💸 마통 이자 (한 달)", fmtManW(t.mInt), "사용 "+fmtMan(t.debt)) : tile("assets","","🐷 적금 만기 때", savTot?fmtManW(savTot):"없음", S.savs.length?S.savs.length+"개 · 지금 "+fmtMan(t.sav):"적금 없음"))+
   '</div>';
 
@@ -2450,7 +2464,7 @@ function homePop(k, c){
       '<div class="hh-chart" style="margin-top:14px;">'+homeProjSvg(pj, c.goal, c.H.target)+'</div>';
     dest = "house"; dtxt = "투자 설정";
   } else if(k==="need"){
-    var cur = Math.max(0, monthlySaveAt(NOWYM)), gap = c.need==null ? null : c.need - cur;
+    var cur = Math.max(0, saveTotalAt(NOWYM)), gap = c.need==null ? null : c.need - cur;
     h = '<h4>🎯 제때 사려면</h4><p class="note" style="margin:-6px 0 10px;">투자 없이 저금만 해서 내가 정한 달에 집을 사려면 필요한 돈이에요.</p>'+
       kv("내가 정한 달", ymLabelK(c.H.target))+kv("매달 모아야 할 돈", c.need==null ? "—" : fmtEok(c.need))+kv("지금 매달 모으는 돈", fmtEok(cur))+
       (gap==null ? "" : kv(gap>0 ? "매달 더 모아야 해요" : "지금도 충분해요", gap>0 ? "+"+fmtEok(gap) : "OK", gap>0?"neg":"pos"));
@@ -2547,7 +2561,7 @@ function homeProjSvg(pj, goal, target){
 }
 function homeYearCard(){
   var y = +NOWYM.slice(0,4), rows = [], mx = 1, tot = 0, k = 0;
-  for(var m=1;m<=12;m++){ var ym = y+"-"+String(m).padStart(2,"0"), sm = ledSum(ym); rows.push([m, sm]); if(sm.n){ mx = Math.max(mx, Math.abs(sm.net)); tot += sm.net; k++; } }
+  for(var m=1;m<=12;m++){ var ym = y+"-"+String(m).padStart(2,"0"), sm = ledSumView(ym); rows.push([m, sm]); if(sm.n){ mx = Math.max(mx, Math.abs(sm.net)); tot += sm.net; k++; } }
   if(!k) return "";
   return '<div class="card" data-go="ledger" style="cursor:pointer;"><div class="card-h"><h3>📊 '+y+'년 월별 남은 돈</h3><span class="sp"></span><span class="sub">합계 <b class="'+(tot<0?"neg":"pos")+'">'+fmtMan(tot)+'</b></span></div><div class="card-b">'+
     '<div style="display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:90px;">'+rows.map(function(r){ var v = r[1].net, h = r[1].n ? Math.max(3, Math.abs(v)/mx*80) : 0;
@@ -2556,7 +2570,7 @@ function homeYearCard(){
   '</div></div>';
 }
 function homeRecentCard(){
-  var L = S.led.filter(function(x){ return x.g==="day"; }).sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:0; }).slice(0,6);
+  var L = S.led.filter(function(x){ return x.g==="day" && !x.top; }).sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:0; }).slice(0,6);
   if(!L.length) return "";
   return '<div class="card" data-go="ledger" style="cursor:pointer;"><div class="card-h"><h3>🧾 최근 쓴 돈</h3><span class="sp"></span><span class="sub">가계부</span></div><div class="card-b" style="padding-top:2px;padding-bottom:4px;"><div class="led">'+
     L.map(function(x){ return '<div class="led-it" data-id="'+x.id+'" style="cursor:pointer;"><span class="c">'+x.date.slice(2,4)+'. '+x.date.slice(5,7)+'. '+x.date.slice(8,10)+'.</span>'+dCatDot(x.cat,"sm")+'<span class="m">'+esc(x.memo||x.cat)+'</span><span class="a">'+dayAmt(x.amt)+'</span></div>'; }).join("")+'</div></div></div>';
@@ -2724,7 +2738,7 @@ function cashTrend(){
   var yms = S.led.filter(function(x){ return x.g!=="day" && x.date; }).map(function(x){ return x.date.slice(0,7); }).sort();
   if(!yms.length) return null;
   var start = S.cashStartYm || ymAdd(yms[0],-1), end = yms[yms.length-1] > NOWYM ? NOWYM : yms[yms.length-1], v = +S.cashStart||0, pts = [{ ym:start, v:v }];
-  for(var ym = ymAdd(start,1), g=0; ym<=end && g<240; ym = ymAdd(ym,1), g++){ v += ledSum(ym).net; pts.push({ ym:ym, v:v }); }
+  for(var ym = ymAdd(start,1), g=0; ym<=end && g<240; ym = ymAdd(ym,1), g++){ v += ledSumView(ym).net; pts.push({ ym:ym, v:v }); }
   return pts;
 }
 function cashTrendHtml(){
@@ -2747,7 +2761,7 @@ function ledgerYearHtml(){
   return '<div class="card-b"><div class="mnav" style="justify-content:center;margin-bottom:10px;"><button class="ibtn" id="yPrev" aria-label="이전 해">‹</button><b>'+LYEAR+'년</b><button class="ibtn" id="yNext" aria-label="다음 해">›</button></div>'+
     (k ? '<div class="dsum dsum4" style="margin-bottom:10px;"><div><span>수입</span><b class="pos">'+fmtMan(T.inc)+'</b></div><div><span>총지출</span><b>'+fmtMan(T.out)+'</b></div><div><span>투자·저축</span><b>'+fmtMan(T.inv)+'</b></div><div><span>남은 돈</span><b class="'+(T.cash<0?"neg":"")+'">'+fmtMan(T.cash)+'</b></div></div>'+
       '<div class="tscroll"><table class="tbl yr"><thead><tr><th>월</th><th>수입</th><th>지출</th><th>투자</th><th>남은 돈</th></tr></thead><tbody>'+
-      rows.map(function(r){ var s = r[1]; if(!s.n) return '<tr><td class="muted">'+(+r[0].slice(5))+'월</td><td colspan="4" class="muted" style="text-align:center;">—</td></tr>';
+      rows.filter(function(r){ return r[1].n; }).map(function(r){ var s = r[1];
         return '<tr data-ym="'+r[0]+'" style="cursor:pointer;"><td>'+(+r[0].slice(5))+'월</td><td class="pos">'+fmtMan(s.inc)+'</td><td>'+fmtMan(s.out)+'</td><td>'+fmtMan(s.inv)+'</td><td><b class="'+(s.cash<0?"neg":"")+'">'+fmtMan(s.cash)+'</b></td></tr>'; }).join("")+
       '<tr class="sum"><td>합계</td><td>'+fmtMan(T.inc)+'</td><td>'+fmtMan(T.out)+'</td><td>'+fmtMan(T.inv)+'</td><td>'+fmtMan(T.cash)+'</td></tr></tbody></table></div>'
      : '<div class="empty">'+LYEAR+'년 기록이 없어요</div>')+'</div>';
@@ -2788,13 +2802,18 @@ function ledgerDayHtml(){
   var days = {}; L.forEach(function(x){ if(x.top) return; (days[x.date] = days[x.date]||[]).push(x); });   // 생활비 추가 입금은 월 구조에서만 보임
   var pct = bud ? Math.min(100, (spent+subM)/bud*100) : 0;
   return '<div class="card-b"><div class="lsum"><div class="mnav" style="justify-content:center;margin-bottom:10px;"><button class="ibtn" id="lPrev" aria-label="이전 달">‹</button><b>'+ymLabelK(LYM)+'</b><button class="ibtn" id="lNext" aria-label="다음 달">›</button></div>'+
-    (function(){ var inc = dayIncome(LYM), sub = autoSubs(LYM), net = inc - spent - sub;
-      return '<div class="dsum"><div><span>수입</span><b class="'+(inc?"pos":"")+'">'+fmtW(inc)+'</b></div><div><span>지출</span><b>'+fmtW(spent)+'</b></div><div><span>남은 돈</span><b class="'+(net<0?"neg":net>0?"pos":"")+'">'+fmtW(net)+'</b></div></div>'; })()+
-    '<div class="lbud">'+(bud ? '<div style="margin-top:10px;"><div class="bar"><i style="width:'+pct.toFixed(1)+'%;'+(left<0?"background:var(--neg)":"")+'"></i></div><div class="bar-row"><span>예산 '+fmtMan(bud)+((subM||topM) ? tip('예산|생활비 '+fmtMan(bud0)+(topM ? ' + 추가 입금 '+fmtMan(topM) : '')+' = '+fmtMan(bud)+'\n남은 예산|예산 − 지출'+(subM ? ' − 청약 '+fmtMan(subM) : '')+(subM ? '\n청약|매달 자동으로 빠지는 돈이라 남은 예산에서만 빼요' : '')+'\n추가 입금|+ 버튼에서 금액을 넣고 "생활비 추가"를 누르면 예산에 더해져요. 수입에는 안 잡혀요') : '')+'</span>'+(perDay!=null&&left>0?'<span>하루 <b>'+fmtMan(perDay)+'</b>씩</span>':'')+'<span class="'+(left<0?"neg":"")+'">'+(left>=0?"남은 예산 <b>"+fmtMan(left)+"</b>":"예산 <b>"+fmtMan(-left)+"</b> 넘음 <button type=\"button\" class=\"btn sm topup-btn\" id=\"topUpBtn\">추가 입금</button>")+'</span></div></div>'
+    (function(){ var inc = dayIncome(LYM), net = inc - spent - subM, cell = function(l, v, c){ return '<div><span>'+l+'</span><b class="'+(c||"")+'">'+fmtW(v)+'</b></div>'; };
+      if(!bud && !inc) return '<div class="dsum dsum1">'+cell("지출", spent)+'</div>';
+      if(!bud) return '<div class="dsum">'+cell("수입", inc, inc?"pos":"")+cell("지출", spent)+cell("남은 돈", net, net<0?"neg":net>0?"pos":"")+'</div>';
+      var why = (subM||topM) ? tip('예산|생활비 '+fmtMan(bud0)+(topM ? ' + 추가 입금 '+fmtMan(topM) : '')+'\n남은 예산|예산 − 지출'+(subM ? ' − 청약 '+fmtMan(subM) : '')) : '';
+      return '<div class="dsum">'+cell("예산"+why, bud)+cell("지출", spent)+cell(left<0?"예산 넘음":"남은 예산", Math.abs(left), left<0?"neg":"")+'</div>'; })()+
+    '<div class="lbud">'+(bud ? '<div style="margin-top:10px;"><div class="bar"><i style="width:'+pct.toFixed(1)+'%;'+(left<0?"background:var(--neg)":"")+'"></i></div><div class="bar-row">'+
+      '<span>'+[subM ? '청약 <b>'+fmtMan(subM)+'</b> 뺌' : '', dayIncome(LYM) ? '수입 <b class="pos">'+fmtMan(dayIncome(LYM))+'</b>' : ''].filter(Boolean).join(' · ')+'</span>'+
+      (left<0 ? '<button type="button" class="btn sm topup-btn" id="topUpBtn">추가 입금</button>' : perDay!=null ? '<span>하루 <b>'+fmtMan(perDay)+'</b>씩</span>' : '')+'</div></div>'
       : '')+
 '</div>'+
   '</div></div>'+
-  '<div class="card-h led-sec"><h3>🧾 기록</h3><span class="sp"></span><span class="sub">'+L.length+'건</span><span class="seg" id="dView"><button data-v="cal" class="'+(DVIEW==="cal"?"on":"")+'">달력</button><button data-v="list" class="'+(DVIEW!=="cal"?"on":"")+'">목록</button></span></div><div class="card-b" style="padding-top:'+(DVIEW==="cal"?"10px":"0")+';">'+
+  '<div class="card-h led-sec"><h3>🧾 기록</h3><span class="sp"></span><span class="sub">'+L.filter(function(x){ return !x.top; }).length+'건</span><span class="seg" id="dView"><button data-v="cal" class="'+(DVIEW==="cal"?"on":"")+'">달력</button><button data-v="list" class="'+(DVIEW!=="cal"?"on":"")+'">목록</button></span></div><div class="card-b" style="padding-top:'+(DVIEW==="cal"?"10px":"0")+';">'+
     (DVIEW==="cal" ? dayCalHtml(days, p[0], p[1], dim) :
     L.length ? '<div class="led">'+Object.keys(days).sort().map(function(d){ return dayGroupHtml(d, days[d]); }).join("")+'</div>'
      : '<div class="empty">아직 기록이 없어요. 오른쪽 아래 ＋로 쓴 돈을 적어 보세요.</div>')+

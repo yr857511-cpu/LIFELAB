@@ -2606,7 +2606,7 @@ function renderSettings(){
   var invs = sec("inv", "📈 투자", "", INVRAW ? invAcctPicker() : '<p class="note" style="margin-top:0;">로그인하면 INVEST LAB 평가금액을 가져와요.</p>');
   var acc = sec("acct", "👤 계정", "", '<div style="display:flex;align-items:center;gap:10px;"><div class="syncline" id="setSyncSt" style="flex:1;min-width:0;">'+syncLineHtml()+'</div>'+
     '<button class="btn sm" id="setSyncBtn">'+(a?"지금 동기화":"로그인")+'</button></div>'+
-    (lsGet("conflictBak",null) ? '<div class="kv" style="margin-top:8px;align-items:center;"><span>바뀌기 전 내용</span><button class="btn sm" id="setUndoBtn">되돌리기</button></div>' : '')+
+    (lsGet(bakKey(),null) ? '<div class="kv" style="margin-top:8px;align-items:center;"><span>바뀌기 전 내용</span><button class="btn sm" id="setUndoBtn">되돌리기</button></div>' : '')+
     (a ? '<div class="kv" style="margin-top:8px;"><span>계정</span><b>'+esc(a.id)+'</b></div><p class="note">INVEST LAB과 같은 계정이에요. 바꾸면 자동 저장돼요.</p>'
        : '<p class="note">로그인하면 다른 기기에서도 같은 내용이 보이고, 투자 금액도 자동으로 들어와요.</p>'));
   $("#v-settings").innerHTML = '<div class="set-wrap">'+
@@ -4332,14 +4332,32 @@ async function api(method, path, body){
   var j = {}; try{ j = await res.json(); }catch(e){} return { status:res.status, ok:res.ok, j:j };
 }
 var SYNC = { t:"", cls:"" };
+/* 이 기기에 담긴 기록의 주인(계정 이름). 로그인한 계정과 다르면 섞지 않고 비운 뒤 그 계정 것만 쓴다. */
+function ownerOk(){ var a = acct(); return !!a && lsGet("owner", null)===a.id; }
+function bakKey(){ var o = lsGet("owner", null); return o ? "conflictBak_"+o : "conflictBak"; }
+// 서버에서 받은 답(r)을 보고 이 기기 기록이 지금 계정 것인지 확인. 다른 사람 것이면 비운다.
+function checkOwner(r){
+  var a = acct(), o = lsGet("owner", null), lu = lsGet("syncUpd", 0);
+  if(o===a.id) return;
+  // 주인 표시가 없던 예전 기록: 서버보다 앞선 저장 시각이 적혀 있으면 다른 계정과 저장하던 기록이다
+  var other = o ? true : lu>0 && (!r.j.data || (r.j.updated||0)<lu);
+  if(other){
+    clearTimeout(dirtyT);
+    if(!o || o==="?" || lsGet("dirty",false)) saveConflictBak(S);
+    S = deepMerge(DEFAULT, {}); migrateLed(); migrateS();
+    lsSet("data", S); lsSet("syncUpd", 0); lsSet("dirty", false);
+    ["invest","goalSnap"].forEach(function(k){ localStorage.removeItem(LS+k); }); INVRAW = null;
+  }else{ var b = lsGet("conflictBak", null); if(b){ lsSet("conflictBak_"+a.id, b); localStorage.removeItem(LS+"conflictBak"); } }
+  lsSet("owner", a.id);
+}
 // 저장 상태는 설정 화면(계정)에서 보여 주고, 문제가 있으면 ⚙️ 버튼에 주황 점
 function setSync(t, cls){ SYNC = { t:t, cls:cls||"" }; var el = $("#syncSt"); el.textContent = t; el.className = "sync "+(cls||"");
   ["#setBtn","#setTab"].forEach(function(q){ var b = $(q); if(b) b.classList.toggle("warn", cls!=="ok"); });
   var s = $("#setSyncSt"); if(s) s.innerHTML = syncLineHtml(); }
 function syncLineHtml(){ return '<span class="dot '+esc(SYNC.cls)+'"></span><span>'+esc(SYNC.t||"확인 중…")+'</span>'; }
 // 덮어쓰기 전 내용을 이 기기에 한 벌 남김(설정 › 계정에서 되돌리기)
-function saveConflictBak(d){ if(d) lsSet("conflictBak", { t:Date.now(), data:d }); }
-function restoreConflictBak(){ var b = lsGet("conflictBak", null); if(!b || !confirm("바뀌기 전 내용으로 되돌릴까요?\n지금 내용은 사본으로 남아요.")) return;
+function saveConflictBak(d){ if(d) lsSet(bakKey(), { t:Date.now(), data:d }); }
+function restoreConflictBak(){ var b = lsGet(bakKey(), null); if(!b || !confirm("바뀌기 전 내용으로 되돌릴까요?\n지금 내용은 사본으로 남아요.")) return;
   saveConflictBak(JSON.parse(JSON.stringify(S))); S = deepMerge(DEFAULT, b.data); migrateLed(); migrateS(); save(); render(); toast("되돌렸어요"); }
 async function syncPull(){
   if(!acct()){ setSync("로그인 안 됨"); return; }
@@ -4347,6 +4365,7 @@ async function syncPull(){
     var r = await api("GET","/api/life");
     if(r.status===401){ setSync("다시 로그인 필요","err"); return; }
     if(!r.ok){ setSync(r.j.error ? "저장 안 됨" : "오프라인","err"); return; }
+    checkOwner(r);
     if(r.j.invest){ INVRAW = r.j.invest; lsSet("invest", INVRAW); refreshInv(); }
     var su = r.j.updated||0, lu = lsGet("syncUpd",0);
     if(r.j.data && su>lu && !lsGet("dirty",false)){ S = deepMerge(DEFAULT, r.j.data); migrateLed(); migrateS(); lsSet("data", S); lsSet("syncUpd", su); }
@@ -4360,6 +4379,7 @@ async function syncPull(){
 }
 async function syncPush(force){
   if(!acct()) return;
+  if(!ownerOk()) return syncPull();
   try{
     var r = await api("PUT","/api/life",{ data:S, base:lsGet("syncUpd",0), force:!!force });
     if(r.ok){ lsSet("syncUpd", r.j.updated); lsSet("dirty", false); setSync("저장됨","ok"); }

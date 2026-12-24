@@ -4407,7 +4407,8 @@ document.addEventListener("keydown", function(e){ if(e.key==="Escape") appSwTogg
 // ================= 테마 · 시작 =================
 // 밝기(흑백) 모드는 인베스트랩과 같은 저장칸(portfoliolab_theme)을 함께 써요 → 한쪽에서 바꾸면 다른 쪽도 같이
 function applyTheme(){ var t = ilGet("theme") || lsGet("theme", "dark"); document.documentElement.setAttribute("data-theme", t==="light"?"light":"dark"); }
-addEventListener("storage", function(e){ if(e.key==="portfoliolab_theme" || e.key===LS+"theme") applyTheme(); });
+addEventListener("storage", function(e){ if(e.key===LS+"owner" && e.newValue===null){ clearTimeout(dirtyT); location.reload(); return; } // 다른 탭에서 로그아웃함
+  if(e.key==="portfoliolab_theme" || e.key===LS+"theme") applyTheme(); });
 $("#setBtn").addEventListener("click", function(){ if(CUR==="settings") show(SET_BACK||"home"); else goSet(); });
 $("#themeBtn").addEventListener("click", function(){ var t = document.documentElement.getAttribute("data-theme")==="light" ? "dark" : "light"; lsSet("theme", t); try{ localStorage.setItem("portfoliolab_theme", JSON.stringify(t)); }catch(e){} applyTheme(); });
 applyTheme();

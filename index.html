@@ -1953,6 +1953,12 @@ body.v-ledger .fab{display:flex !important;}
 .chart .cx-yl{left:auto !important;right:0 !important;}
 .dsum.dsum1{grid-template-columns:1fr !important;}
 /* 폰 규칙(두 사이트 공통): 카드 간격 10 · 카드 모서리 16 · 제목 14.5/800 · 머리줄 46 · 머리줄 버튼 34(모서리 10) · 고르기 줄 34 · 글줄은 아랫선 맞춤 */
+@media (max-width:760px){ .ar-more{display:none;}
+  .arow{padding:9px 2px !important;} .arow > div{gap:7px !important;} .arow .arank{width:16px !important;} .arow .aspark svg{width:42px;} .arow .favbtn{margin:0 -4px;} .arow > div > div:last-child{min-width:50px !important;}
+  .arow > div > div:nth-child(2) > div:first-child{white-space:normal !important;word-break:keep-all;overflow-wrap:anywhere;}   /* 긴 단지 이름은 자르지 않고 아랫줄로 */
+  .stk-key{display:grid !important;grid-template-columns:auto auto auto;justify-content:space-between;gap:10px !important;}
+  .stk-key span{display:grid !important;grid-template-columns:10px 1fr;justify-items:start;text-align:left;align-items:center;gap:2px 5px !important;white-space:nowrap;} .stk-key b{grid-column:1 / -1;} }
+@media (max-width:380px){ .arow .aspark{display:none;} }
 @media (max-width:760px){
   .card-h .ibtn,.card-h .btn.sm{height:34px !important;min-height:34px !important;border-radius:10px !important;} .card-h .ibtn{width:34px !important;}
   .card-h .seg{height:34px !important;border-radius:10px !important;} .card-h .seg button{height:28px !important;}
@@ -3610,7 +3616,7 @@ function aptRowsHtml(L, n){
       return '<div class="arow" data-apt="'+esc(aptKey(x))+'" style="cursor:pointer;padding:9px 10px;"><div style="display:flex;align-items:center;gap:10px;">'+
         '<b class="arank" style="width:20px;text-align:center;color:var(--ink-muted);font-size:13px;">'+(i+1)+'</b>'+
         '<div style="flex:1;min-width:0;"><div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+esc(x.name)+(x.high?' <span title="최근 3개월 신고가" style="font-size:12px;">🔥</span>':'')+'</div>'+
-          '<div style="font-size:11.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+esc(x.dong)+" · "+x.repA+'㎡ · '+x.v12+'건'+(x.jeonseRate!=null?' · 전세 '+Math.round(x.jeonseRate)+'%':(x.mom!=null?' · 3달 '+(x.mom>=0?"+":"")+x.mom.toFixed(1)+'%':''))+'</div></div>'+
+          '<div style="font-size:11.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+esc(x.dong)+" · "+x.repA+'㎡ · '+x.v12+'건'+'<span class="ar-more">'+(x.jeonseRate!=null?' · 전세 '+Math.round(x.jeonseRate)+'%':(x.mom!=null?' · 3달 '+(x.mom>=0?"+":"")+x.mom.toFixed(1)+'%':''))+'</span></div></div>'+
         '<div class="aspark" style="flex:0 0 auto;">'+sparkSvg(x.spark, 54, 24)+'</div>'+
         '<button class="favbtn'+(isFavApt(x)?" on":"")+'" data-favk="'+esc(aptKey(x))+'" aria-label="즐겨찾기">'+(isFavApt(x)?"★":"☆")+'</button>'+
         '<div style="flex:0 0 auto;text-align:right;min-width:64px;"><div style="font-weight:700;font-size:14px;">'+eok(x.repMed)+'</div><div style="font-size:11.5px;">'+sgnPct(x.yoy)+'</div></div>'+
@@ -3664,7 +3670,7 @@ function renderApt(){
   if(H.aptBudget) parts.push(fmtEok(H.price)+" 이하"); if(H.aptSize && H.aptSize!=="all") parts.push(APT_SZ[H.aptSize].split(" ")[0]);
   var nAct = (H.aptScope==="fav"?1:0) + (H.aptBudget?1:0) + (H.aptSize&&H.aptSize!=="all"?1:0) + (H.aptFavOnly?1:0);
   var mk = marketCardHtml(false), mkIn = mk.indexOf('<div class="card-b">')>=0 ? mk.slice(mk.indexOf('<div class="card-b">')+20).replace(/<\/div><\/div>$/,'').replace(/<span class="tipi[^>]*>i<\/span>/g,'') : '';
-  var ctrl = '<div class="card-b" style="padding-bottom:4px;"><details class="aptmkt"'+(MKTOPEN?' open':'')+'><summary>'+mktLine()+'</summary><div class="aptmkt-b">'+mkIn+'</div></details><div class="aptbar"><div class="aptq"><span class="ic">'+IC.search+'</span><input id="aptQ" type="search" placeholder="'+esc(parts.join(" · "))+' '+L.length+'곳 찾기" value="'+esc(H.aptQ||"")+'" autocomplete="off">'+(H.aptQ?'<span class="aptq-n">'+L.length+'곳</span><button id="aptQx" aria-label="지우기">'+IC.x+'</button>':'')+'<i class="aptq-sep"></i><button class="aptq-sort" data-af="1" aria-label="정렬 바꾸기">'+sortTxt+IC.chev+'</button></div>'+
+  var ctrl = '<div class="card-b" style="padding-bottom:4px;"><details class="aptmkt"'+(MKTOPEN?' open':'')+'><summary>'+mktLine()+'</summary><div class="aptmkt-b">'+mkIn+'</div></details><div class="aptbar"><div class="aptq"><span class="ic">'+IC.search+'</span><input id="aptQ" type="search" placeholder="'+(aptWide() ? esc(parts.join(" · "))+' ' : '')+(APT ? L.length+'곳 ' : '')+'찾기" value="'+esc(H.aptQ||"")+'" autocomplete="off">'+(H.aptQ?'<span class="aptq-n">'+L.length+'곳</span><button id="aptQx" aria-label="지우기">'+IC.x+'</button>':'')+'<i class="aptq-sep"></i><button class="aptq-sort" data-af="1" aria-label="정렬 바꾸기">'+sortTxt+IC.chev+'</button></div>'+
     '<button class="fbtn ficon'+(nAct?" on":"")+'" data-af="1" aria-label="필터" title="필터">'+IC.sliders+(nAct?'<b>'+nAct+'</b>':'')+'</button></div>'+
   '</div>';
   var body;
@@ -3714,9 +3720,15 @@ function watchAptLeft(){ if(!window.ResizeObserver) return; if(APT_RO) APT_RO.di
   $$(".hgrid > :not(.hg-apt)").forEach(function(e){ APT_RO.observe(e); }); }
 // [2026-12] 지도는 박스를 다시 그려도 지우지 않고 같은 지도를 옮겨 붙임(다시 불러오며 버벅이던 문제)
 var APT_MAPEL = null;
+function aptMapSized(){ return !!(APT_MAPEL && APT_MAPEL.clientWidth>40 && APT_MAPEL.clientHeight>40); }
+// [2026-12-25] 지도 크기가 0일 때 위치를 맞추면 엉뚱한 곳(부산·일본)이 보였음 → 크기가 잡히거나 바뀌면 다시 맞춤
+function watchAptMapSize(el){ if(!window.ResizeObserver) return; var last = "", t = 0;
+  new ResizeObserver(function(){ var k = el.clientWidth+"x"+el.clientHeight; if(k===last || !aptMapSized()) return; last = k; clearTimeout(t); t = setTimeout(function(){ if(!aptMap || !aptMapSized()) return;
+    try{ if(aptMap.kind==="osm") aptMap.m.invalidateSize(false); else aptMap.m.relayout(); }catch(e){}
+    if(!aptMapMoved) aptMapKeys = ""; paintAptMarkers(); }, 60); }).observe(el); }
 function mountAptMap(list){
   var slot = $("#aptMapSlot"); if(!slot) return;
-  if(!APT_MAPEL){ APT_MAPEL = document.createElement("div"); APT_MAPEL.id = "aptMap"; APT_MAPEL.className = "apt-map"; }
+  if(!APT_MAPEL){ APT_MAPEL = document.createElement("div"); APT_MAPEL.id = "aptMap"; APT_MAPEL.className = "apt-map"; watchAptMapSize(APT_MAPEL); }
   slot.replaceWith(APT_MAPEL);
   if(!aptMap){ drawAptMap(list); return; }
   aptMapList = list;
@@ -3794,7 +3806,7 @@ function mapKakao(box){
       el.firstChild.addEventListener("click", function(e){ e.stopPropagation(); fn(); });
       var o = new K.CustomOverlay({ position: new K.LatLng(la, ln), content: el, xAnchor: 0, yAnchor: 0, zIndex: z + 3000, clickable: true }); o.setMap(m); ovs.push(o); },
     pan: function(la, ln){ m.panTo(new K.LatLng(la, ln)); },
-    fit: function(pts){ var b = new K.LatLngBounds(); pts.forEach(function(p){ b.extend(new K.LatLng(p[0], p[1])); }); m.setBounds(b, 40, 40, 40, 40); if(m.getLevel() < 3) m.setLevel(3); },
+    fit: function(pts){ var b = new K.LatLngBounds(); pts.forEach(function(p){ b.extend(new K.LatLng(p[0], p[1])); }); m.relayout(); m.setBounds(b, 40, 40, 40, 40); if(m.getLevel() < 3) m.setLevel(3); },
     on: function(ev, fn){ K.event.addListener(m, { zoom: "zoom_changed", drag: "dragstart", idle: "idle" }[ev], fn); },
     remove: function(){} };
 }
@@ -3845,8 +3857,8 @@ function paintAptMarkers(first){
   });
   var lk = aptMapList.map(aptKey).join(",")+"@"+aptPage, keys = lk + "#" + pts.length;
   if(lk !== aptMapKeys.split("#")[0]) aptMapMoved = false; // 목록(구·동·정렬)이 바뀌면 다시 맞춤
-  var doFit = pts.length && keys !== aptMapKeys && !aptMapMoved;
-  aptMapKeys = keys;
+  var doFit = pts.length && keys !== aptMapKeys && !aptMapMoved && aptMapSized();
+  if(aptMapSized()) aptMapKeys = keys;
   if(doFit){ aptMap.fit(pts); setTimeout(function(){ paintAptMarkers(); }, 0); return; } // 맞춘 뒤 확대 단계에 맞게 다시 그림
   var note = $("#aptMapNote");
   var pn = Math.min(p1, aptMapList.length) - p0, miss = pn - shown;
@@ -4524,7 +4536,7 @@ function fxmCount(el, ms){
     if(m.indexOf(",")>=0){ var p = s.split("."); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ","); s = p.join("."); } return s; }); };
   (function step(now){
     if(el.__fxmTok!==tok) return;
-    var p = Math.min(1, (now-t0)/dur), k = 1-Math.pow(1-p, 3);
+    var p = Math.max(0, Math.min(1, (now-t0)/dur)), k = 1-Math.pow(1-p, 3);
     nodes.forEach(function(o){ if(o.n.isConnected) o.n.nodeValue = p<1 ? fmt(o.t, k) : o.t; });
     if(p<1) requestAnimationFrame(step);
   })(t0);

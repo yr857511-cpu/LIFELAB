@@ -1952,6 +1952,26 @@ body.v-ledger .fab{display:flex !important;}
 .chart .cx-goal{left:0 !important;right:auto !important;}
 .chart .cx-yl{left:auto !important;right:0 !important;}
 .dsum.dsum1{grid-template-columns:1fr !important;}
+/* 폰 규칙(두 사이트 공통): 카드 간격 10 · 카드 모서리 16 · 제목 14.5/800 · 머리줄 46 · 머리줄 버튼 34(모서리 10) · 고르기 줄 34 · 글줄은 아랫선 맞춤 */
+@media (max-width:760px){
+  .card-h .ibtn,.card-h .btn.sm{height:34px !important;min-height:34px !important;border-radius:10px !important;} .card-h .ibtn{width:34px !important;}
+  .card-h .seg{height:34px !important;border-radius:10px !important;} .card-h .seg button{height:28px !important;}
+  .mainbox>.card-h>h3{margin-left:-2px;}
+  .card-b .mnav .ibtn{width:34px !important;height:34px !important;}
+  .card-h .btn.sm:not(:has(span)):is([data-go]){min-width:34px;} #v-settings .set-card>.set-h{height:50px !important;min-height:50px !important;padding-top:0 !important;padding-bottom:0 !important;box-sizing:border-box;} .fsum #subArea,#subArea{min-height:34px;} #v-settings .set-group h3{font-size:14.5px !important;}
+  #v-settings .btn.sm{height:34px !important;border-radius:10px !important;}
+  .evrow,.seg button{line-height:18px;}
+  .tbl.rk td:nth-child(2){padding-left:4px !important;padding-right:4px !important;}
+}
+/* 폰에서 글자·금액이 잘리지 않게: 긴 이름과 메모는 두 줄로, 좁은 폰은 숫자만 조금 작게 */
+@media (max-width:760px){
+  .card .evrow .evt,.card .led-it .m,.irow .nm,.irow .mt{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;overflow-wrap:anywhere;word-break:keep-all;line-height:1.35 !important;}
+  .card .evrow,.card .led-it{padding-top:6px !important;padding-bottom:6px !important;} .led-it .m .muted{white-space:nowrap;}
+  .card-h>h3{flex:none;overflow:visible !important;}
+}
+@media (max-width:389px){
+  .tile .v,#v-home .tile .v{font-size:17.5px !important;} .card-h .seg button,.card-h>h3~.seg button{padding:0 7px !important;} #afSize button{padding:0 3px !important;font-size:11px !important;letter-spacing:-.03em;}
+}
 </style>
 </head>
 <body>
@@ -2605,7 +2625,7 @@ function renderSettings(){
     ''+''+tip('연봉은 취업 후 예상 연봉을 넣어요. 대출 한도를 정할 때 써요.')+'');
   var invs = sec("inv", "📈 투자", "", INVRAW ? invAcctPicker() : '<p class="note" style="margin-top:0;">로그인하면 INVEST LAB 평가금액을 가져와요.</p>');
   var acc = sec("acct", "👤 계정", "", '<div style="display:flex;align-items:center;gap:10px;"><div class="syncline" id="setSyncSt" style="flex:1;min-width:0;">'+syncLineHtml()+'</div>'+
-    '<button class="btn sm" id="setSyncBtn">'+(a?"지금 동기화":"로그인")+'</button></div>'+
+    '<button class="btn sm" id="setSyncBtn">'+(a?"지금 동기화":"로그인")+'</button>'+(a?'<button class="btn sm" id="setOutBtn" style="color:var(--neg);">로그아웃</button>':'')+'</div>'+
     (lsGet(bakKey(),null) ? '<div class="kv" style="margin-top:8px;align-items:center;"><span>바뀌기 전 내용</span><button class="btn sm" id="setUndoBtn">되돌리기</button></div>' : '')+
     (a ? '<div class="kv" style="margin-top:8px;"><span>계정</span><b>'+esc(a.id)+'</b></div><p class="note">INVEST LAB과 같은 계정이에요. 바꾸면 자동 저장돼요.</p>'
        : '<p class="note">로그인하면 다른 기기에서도 같은 내용이 보이고, 투자 금액도 자동으로 들어와요.</p>'));
@@ -2622,6 +2642,7 @@ function renderSettings(){
   $("#setCats").onclick = function(){ openSheet("", function(sh){ catEditor(sh, function(){ closeSheet(); renderSettings(); }); }); };
   $("#setImport").onclick = startImport;
   if($("#setUndoBtn")) $("#setUndoBtn").onclick = restoreConflictBak;
+  if($("#setOutBtn")) $("#setOutBtn").onclick = function(){ var h = document.querySelector("#appSwMenu a").href; location.href = h.split("#")[0]+"#logout"; };
   $("#setSyncBtn").onclick = function(){ if(acct()) syncPull(); else $("#syncSt").click(); };
 }
 
@@ -2636,7 +2657,7 @@ function rankCardHtml(M, useLiving){
   var rows = G.map(function(g){ var n = g.ms.length, anyDep = g.ms.some(function(m){ return m.dep>0; }), full = g.ms.filter(function(m){ return m.days===m.dim && (!anyDep || m.dep>0); }), R = full.length ? full : g.ms;
     var aft = avg(R,"total") - avg(R,"dep"), per = useLiving ? avg(R,"left") : aft, all = useLiving ? sum(g.ms,"left") : sum(g.ms,"total") - sum(g.ms,"dep"); tot += all;
     return '<tr><td><b>'+RANKS[g.rank]+'</b> <span class="muted" style="font-size:11px;">'+n+'개월</span><div class="muted" style="font-size:11px;">'+ymLabel(g.ms[0].ym)+(n>1?' ~ '+ymLabel(g.ms[n-1].ym):'')+'</div></td>'+
-      '<td>'+fmtN(avg(R,"total"))+'<div class="sub2">'+fmtN(avg(R,"pay"))+' + '+fmtN(avg(R,"meal")+avg(R,"trans"))+'</div></td><td class="muted mh">'+fmtN(avg(R,"dep"))+'</td>'+
+      '<td>'+fmtN(avg(R,"total"))+'<div class="sub2">'+Math.round(avg(R,"pay")/1e4)+' + '+Math.round((avg(R,"meal")+avg(R,"trans"))/1e4)+'만</div></td><td class="muted mh">'+fmtN(avg(R,"dep"))+'</td>'+
       '<td class="'+(per<0?"neg":"")+'"><b>'+fmtN(per)+'</b></td><td class="'+(all<0?"neg":"")+'">'+fmtN(all)+'</td></tr>'; }).join("");
   return '<div class="card"><div class="card-h"><h3>💰 계급별 월급</h3><span class="sp"></span><button class="btn sm" data-goset="svc" style="height:28px;font-size:12px;">'+(useLiving?"생활비 월 "+fmtN(+S.svc.living)+" ✎":"⚙️ 생활비 넣기")+'</button></div><div class="tscroll"><table class="tbl rk">'+
     '<thead><tr><th>계급</th><th>받는 돈</th><th class="mh">군적금</th><th>'+(useLiving?"월 남는 돈":"적금 후")+'</th><th>기간 합계</th></tr></thead><tbody>'+rows+
@@ -2650,7 +2671,7 @@ function renderService(){
   var depTotal = mil.reduce(function(t,s){ return t+s.monthly*s.months; },0), short = M.reduce(function(t,m){ return t+Math.min(0,m.left); },0);
   var lv = function(v){ return useLiving ? '<td class="mh">'+(v?fmtN(v):'—')+'</td>' : ''; };
   var SHOWN = SVC_OPEN ? M : (function(){ var f = M.filter(function(m){ return m.ym>=NOWYM; }); return (f.length ? f : M.slice(-5)).slice(0,5); })();
-  var rows = SHOWN.map(function(m){ var aft = m.total - m.dep; return '<tr class="'+(m.ym===NOWYM?"now":"")+'"><td>'+ymLabel(m.ym)+'<span class="m-only muted" style="font-size:11px;"> '+RANKS[m.rank]+'</span></td><td class="mh">'+RANKS[m.rank]+(m.days<m.dim?' <span class="muted">('+m.days+'일)</span>':'')+'</td><td class="mh">'+fmtN(m.pay)+'</td><td class="mh">'+fmtN(m.meal+m.trans)+'</td><td>'+fmtN(m.total)+'<div class="sub2 m-only">'+Math.round(m.pay/1e4)+' + '+Math.round((m.meal+m.trans)/1e4)+'</div></td>'+
+  var rows = SHOWN.map(function(m){ var aft = m.total - m.dep; return '<tr class="'+(m.ym===NOWYM?"now":"")+'"><td>'+ymLabel(m.ym)+'<span class="m-only muted" style="font-size:11px;"> '+RANKS[m.rank]+'</span></td><td class="mh">'+RANKS[m.rank]+(m.days<m.dim?' <span class="muted">('+m.days+'일)</span>':'')+'</td><td class="mh">'+fmtN(m.pay)+'</td><td class="mh">'+fmtN(m.meal+m.trans)+'</td><td>'+fmtN(m.total)+'<div class="sub2 m-only">'+Math.round(m.pay/1e4)+' + '+Math.round((m.meal+m.trans)/1e4)+'만</div></td>'+
     '<td class="muted">'+(m.dep?fmtN(m.dep):"—")+'</td><td class="'+(aft<0?"neg":"")+(useLiving?" mh":"")+'"><b>'+fmtN(aft)+'</b></td>'+lv(m.living)+(useLiving?'<td class="'+(m.left<0?"neg":"")+'"><b>'+fmtN(m.left)+'</b></td>':'')+'</tr>'; }).join("");
   var offs = (S.svc.off||[]).slice().sort().reverse(), offPerDay = (+S.svc.meal||0)+(+S.svc.trans||0);
   var offHtml = '<div class="card"><div class="card-h"><h3>🧘 쉰 날</h3><span class="sub">'+offs.length+'일</span><span class="sp"></span><label class="btn sm offadd">＋<input type="date" id="offAdd"></label></div>'+
@@ -2782,7 +2803,7 @@ function openEntry(x, g0){
     $$("#eDir button",sh).forEach(function(b){ b.onclick = function(){ dir = +b.dataset.d; keep(); draw(sh); }; });
     $$("[data-chip]",sh).forEach(function(b){ b.onclick = function(){ $("#eMemo",sh).value = b.dataset.chip; if(x.g==="fix"){ var t = lastFixTemplate(LYM).find(function(y){ return y.memo===b.dataset.chip; }); if(t && !$("#eAmt",sh).value) $("#eAmt",sh).value = Math.abs(t.amt); } }; });
     if($("#eCancel",sh)) $("#eCancel",sh).onclick = closeSheet;
-    if($("#eDel",sh)) $("#eDel",sh).onclick = function(){ S.led = S.led.filter(function(y){ return y.id!==x.id; }); save(); closeSheet(); renderLedger(); toast("삭제했어요"); };
+    if($("#eDel",sh)) $("#eDel",sh).onclick = function(){ if(!confirm("이 기록을 지울까요?")) return; S.led = S.led.filter(function(y){ return y.id!==x.id; }); save(); closeSheet(); renderLedger(); toast("삭제했어요"); };
     $("#eSave",sh).onclick = function(){ keep(); if(!x.amt){ toast("금액을 넣어 주세요"); fxmShake($("#eAmt",sh)); return; }
       if(isNew) S.led.push(x); else { var i = S.led.findIndex(function(y){ return y.id===x.id; }); if(i>=0) S.led[i] = x; }
       save(); closeSheet(); LYM = x.date.slice(0,7); renderLedger(); toast(isNew?"추가했어요":"고쳤어요"); };
@@ -2974,7 +2995,7 @@ function openDay(x, presetDate){
     }
     var di = $("#dDate",sh); if(di) di.onchange = function(){ if(di.value){ x.date = di.value; } var m = $("#dMemo",sh); if(m) x.memo = m.value.trim(); draw(sh); };
     $("#dX",sh).onclick = function(){ if(keyH){ document.removeEventListener("keydown", keyH); keyH = null; } closeSheet(); };
-    if($("#dDel",sh)) $("#dDel",sh).onclick = function(){ if(keyH){ document.removeEventListener("keydown", keyH); keyH = null; } S.led = S.led.filter(function(y){ return y.id!==x.id; }); save(); closeSheet(); renderLedger(); toast("삭제했어요"); };
+    if($("#dDel",sh)) $("#dDel",sh).onclick = function(){ if(!confirm("이 기록을 지울까요?")) return; if(keyH){ document.removeEventListener("keydown", keyH); keyH = null; } S.led = S.led.filter(function(y){ return y.id!==x.id; }); save(); closeSheet(); renderLedger(); toast("삭제했어요"); };
   };
   openSheet("", function(sh){ sh.classList.add("dq"); var bg = $("#sheetBg"), off = function(){ if(!bg.classList.contains("on")){ sh.classList.remove("dq"); if(keyH){ document.removeEventListener("keydown", keyH); keyH = null; } mo.disconnect(); } }, mo = new MutationObserver(off); mo.observe(bg, { attributes:true, attributeFilter:["class"] }); draw(sh); });
 }

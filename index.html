@@ -4927,5 +4927,12 @@ window.MI_SEL="h2,h3,h4,.lbl,.t,.evh,.at-label,.pcv-t,.loandd > summary,.subs-me
 /* 박스 명암 통일: 홈의 일정·최근 쓴 돈도 다른 박스와 같은 바탕·모서리·제목 줄 */
 @media(min-width:1000px){ .evmix .evpane{background:var(--card-bg);border-radius:16px;} .evmix .evh{background:var(--head-bg);} }
 </style>
+<style>
+/* 넓은 화면: 복무 탭의 표 두 개를 나란히(계급별·쉰 날 | 달별 월급) */
+@media (min-width:1500px){
+  #v-service.on{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);column-gap:12px;grid-template-rows:auto auto 1fr;align-items:start;}
+  #v-service>.tiles{grid-column:1/-1;} #v-service>.card{grid-column:1;min-width:0;} #v-service>.card:nth-of-type(3){grid-column:2;grid-row:2/-1;}
+}
+</style>
 </body>
 </html>

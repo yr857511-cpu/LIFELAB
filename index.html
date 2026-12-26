@@ -2021,7 +2021,8 @@ var $ = function(s, r){ return (r||document).querySelector(s); };
 var $$ = function(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
 var LS = "lifelab_";
 function lsGet(k, d){ try{ var v = localStorage.getItem(LS+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } }
-function lsSet(k, v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
+var dataSeen = null; // 이 탭이 마지막으로 읽거나 쓴 기록(pullOtherTab)
+function lsSet(k, v){ try{ var raw = JSON.stringify(v); localStorage.setItem(LS+k, raw); if(k==="data") dataSeen = raw; }catch(e){} }
 function esc(t){ return String(t==null?"":t).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 function uid(){ return Math.random().toString(36).slice(2,9); }
 function num(v){ var n = parseFloat(String(v).replace(/,/g,"")); return isNaN(n) ? 0 : n; }
@@ -2096,7 +2097,7 @@ var DEFAULT = {
   house:{ favApts:[], aptFavOnly:false, invAsset:"qqq", cashRate:1, invAfter:1700000, invMil:0.5, gus:["30200","30170"], dongs:["도룡동","상대동","도안동"], aptScope:"fav", aptSort:"score", aptBudget:false, apt:"", price:300000000, region:"local", first:true, target:"2031-12", inc:38000000, inc2:0, term:30, bankRate:4.0, bogRate:4.2, stress:0.75, cost:1.5, kind:"resale", area85:true, deposit:10, midPct:60, moving:1500000, etcCost:1000000, vat:true, saveSvc:0, saveAfter:1500000, ret:4, pick:"auto" },
   invManual:0, cashStart:0, cashStartYm:""
 };
-var S = lsGet("data", null);
+var S = lsGet("data", null); try{ dataSeen = localStorage.getItem(LS+"data"); }catch(e){}
 function deepMerge(base, o){ if(!o || typeof o!=="object" || Array.isArray(o)) return o==null ? base : o; var r = {}; Object.keys(base).forEach(function(k){ r[k] = (o[k]===undefined) ? JSON.parse(JSON.stringify(base[k])) : (base[k] && typeof base[k]==="object" && !Array.isArray(base[k]) ? deepMerge(base[k], o[k]) : o[k]); }); Object.keys(o).forEach(function(k){ if(r[k]===undefined) r[k] = o[k]; }); return r; }
 S = deepMerge(DEFAULT, S||{});
 function migrateS(){ if(!S.house.sjAdded){ if(S.house.gus.indexOf("36110")<0) S.house.gus.push("36110"); S.house.sjAdded = true; } } // [2026-12] 세종 확대: 한 번만 켜 줌
@@ -4441,6 +4442,18 @@ document.addEventListener("keydown", function(e){ if(e.key==="Escape") appSwTogg
 // ================= 테마 · 시작 =================
 // 밝기(흑백) 모드는 인베스트랩과 같은 저장칸(portfoliolab_theme)을 함께 써요 → 한쪽에서 바꾸면 다른 쪽도 같이
 function applyTheme(){ var t = ilGet("theme") || lsGet("theme", "dark"); document.documentElement.setAttribute("data-theme", t==="light"?"light":"dark"); }
+// 탭을 두 개 열어 두면 나중에 저장한 탭이 옛 기록으로 통째로 덮어써서, 먼저 적은 내용이 사라졌다. 다른 탭이 저장하면 바로 가져온다.
+function pullOtherTab(){
+  var raw; try{ raw = localStorage.getItem(LS+"data"); }catch(e){ return; }
+  if(raw==null || raw===dataSeen) return;
+  var o; try{ o = JSON.parse(raw); }catch(e){ return; }
+  dataSeen = raw; S = deepMerge(DEFAULT, o); migrateLed(); migrateS();
+  if($("#sheetBg").classList.contains("on")){ closeSheet(); toast("다른 탭에서 바뀐 내용을 불러왔어요"); }   // 열려 있던 창은 옛 기록을 붙잡고 있다
+  render();
+}
+addEventListener("storage", function(e){ if(e.key===LS+"data") pullOtherTab(); });
+["focus","pageshow"].forEach(function(n){ addEventListener(n, pullOtherTab); });
+document.addEventListener("visibilitychange", function(){ if(!document.hidden) pullOtherTab(); });
 addEventListener("storage", function(e){ if(e.key===LS+"owner" && e.newValue===null){ clearTimeout(dirtyT); location.reload(); return; } // 다른 탭에서 로그아웃함
   if(e.key==="portfoliolab_theme" || e.key===LS+"theme") applyTheme(); });
 $("#setBtn").addEventListener("click", function(){ if(CUR==="settings") show(SET_BACK||"home"); else goSet(); });

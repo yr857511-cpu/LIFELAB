@@ -1850,8 +1850,8 @@ body.v-ledger .fab{display:flex !important;}
   #v-ledger .ledm-secs > div + div{border-left:0 !important;}
 }
 
-/* ===== 전체 탭 가로 폭: INVEST와 같게 최대 1800px(안쪽 1760px) 가운데 ===== */
-@media(min-width:1000px){ main{max-width:1800px !important;margin-left:auto !important;margin-right:auto !important;box-sizing:border-box;} }
+/* ===== 전체 탭 가로 폭: INVEST와 같게 최대 1440px(안쪽 1400px) 가운데 ===== */
+@media(min-width:1000px){ main{max-width:1440px !important;margin-left:auto !important;margin-right:auto !important;box-sizing:border-box;} }
 
 /* 즐겨찾기 별(★): 노란색 (두 사이트 같음) */
 :root{--star:#f5b301;} [data-theme=light],[data-theme="light"]{--star:#e0a100;}
@@ -4926,13 +4926,6 @@ window.MI_SEL="h2,h3,h4,.lbl,.t,.evh,.at-label,.pcv-t,.loandd > summary,.subs-me
 <style>
 /* 박스 명암 통일: 홈의 일정·최근 쓴 돈도 다른 박스와 같은 바탕·모서리·제목 줄 */
 @media(min-width:1000px){ .evmix .evpane{background:var(--card-bg);border-radius:16px;} .evmix .evh{background:var(--head-bg);} }
-</style>
-<style>
-/* 넓은 화면: 복무 탭의 표 두 개를 나란히(계급별·쉰 날 | 달별 월급) */
-@media (min-width:1500px){
-  #v-service.on{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);column-gap:12px;grid-template-rows:auto auto 1fr;align-items:start;}
-  #v-service>.tiles{grid-column:1/-1;} #v-service>.card{grid-column:1;min-width:0;} #v-service>.card:nth-of-type(3){grid-column:2;grid-row:2/-1;}
-}
 </style>
 </body>
 </html>

@@ -1748,6 +1748,7 @@ body.v-ledger .fab{display:flex !important;}
 .assetgrid>.card>.card-b{flex:1;display:flex;flex-direction:column;}
 .assetgrid>.card .irow{flex:1 1 auto;align-items:center;}
 .assetgrid>.card .card-b>.empty{margin:auto;}
+@media(min-width:761px){ #v-assets .assetgrid>.card .card-b:has(>.irow:only-child) .irow{height:auto !important;min-height:70px;} }
 @media(min-width:761px){ #v-assets .assetgrid>.card .card-b:has(>.irow:only-child) .irow .nm{font-size:18px !important;} }
 @media(min-width:761px){ #v-assets .assetgrid>.card .card-b:has(>.irow:only-child) .irow .mt{font-size:13.5px !important;line-height:19px !important;} }
 @media(min-width:761px){ #v-assets .assetgrid>.card .card-b:has(>.irow:only-child) .irow .r b{font-size:24px !important;line-height:30px !important;} }
@@ -2365,7 +2366,7 @@ function renderHome(){
   var savTot = S.savs.reduce(function(a,s){ return a + savCalc(s).total; }, 0);
   var late = pj.hit ? -ymDiff(pj.hit, H.target) : null; // +면 목표보다 늦음
   var warn = [];
-  if(ls.inc>0 && ls.net<0) warn.push("이번 달 지출이 수입보다 "+fmtManW(-ls.net)+" 많아요");
+  if(ls.inc>(ls.dIn||0) && ls.net<0) /* 월급을 안 적은 달엔 비교할 수 없음 */ warn.push("이번 달 지출이 수입보다 "+fmtManW(-ls.net)+" 많아요");
   if(cur && cur.dep>cur.total) warn.push("군적금 납입("+fmtMan(cur.dep)+")이 이번 달 월급보다 많아요");
   S.debts.forEach(function(d){ if(d.kind==="mtong" && d.limit && d.used/d.limit>=0.9) warn.push(esc(d.name)+" 한도의 "+Math.round(d.used/d.limit*100)+"%를 쓰고 있어요"); });
 
@@ -2479,7 +2480,7 @@ function homePop(k, c){
     var pj = c.pj, late = c.late, fc = c.fc, cashK = fc.cash && fc.cash.hit ? ymDiff(NOWYM, fc.cash.hit) : null;
     var lab = function(m){ return m ? ymLabelK(m) : "25년+"; };
     var diff = function(m){ if(!m) return "&nbsp;"; var k2 = ymDiff(NOWYM, m); if(cashK==null) return "투자 안 하면 20년+"; var d = cashK-k2, f = function(x){ x = Math.abs(x); return x>=12 ? Math.floor(x/12)+"년"+(x%12?" "+x%12+"달":"") : x+"달"; }; return d===0 ? "투자 안 할 때와 같아요" : "안 할 때보다 "+f(d)+(d>0?" 빨라요":" 늦어요"); };
-    var rel = function(m){ if(!m || !fc.hit) return "&nbsp;"; var d = ymDiff(fc.hit, m), f = function(x){ x = Math.abs(x); return x>=12 ? Math.floor(x/12)+"년"+(x%12?" "+x%12+"달":"") : x+"달"; }; return d===0 ? "보통과 같아요" : "보통보다 "+f(d)+(d<0?" 빨라요":" 늦어요"); };
+    var rel = function(m){ if(!m || !fc.hit) return "&nbsp;"; var d = ymDiff(fc.hit, m), f = function(x){ x = Math.abs(x); return x>=12 ? Math.round(x/12)+"년" : x+"달"; }; return d===0 ? "보통과 같아요" : "보통보다 "+f(d)+(d<0?" 빨라요":" 늦어요"); };
     h = '<h4>📅 집 살 수 있는 때</h4><p class="note" style="margin:-6px 0 10px;">돈을 어디에 넣어서 불릴지 골라 보세요. 고른 것에 따라 날짜가 달라져요.</p>'+
       '<span class="seg invseg" id="hpA">'+INV_ASSETS.map(function(o){ return '<button data-v="'+o[0]+'" class="'+(o[0]===invAssetKey()?"on":"")+'">'+o[1]+'</button>'; }).join("")+'</span>'+
       (fc.sim ? '<div class="invres"><div><span>잘 풀리면</span><b class="pos">'+lab(fc.lo)+'</b><small>'+rel(fc.lo)+'</small></div>'+
@@ -2640,7 +2641,7 @@ function renderSettings(){
     '<div class="section-title">앱</div><div class="set-group" id="setApp"></div>'+
     '<div class="section-title">내 정보</div><div class="set-group">'+svc+led+house+invs+'</div>'+
     '<div class="section-title">바로가기</div><div class="set-group set-links"><div class="set-row"><div class="urlrow">'+
-    [["네이버 부동산","new.land.naver.com"],["청약홈","www.applyhome.co.kr"],["기금e든든","enhuf.molit.go.kr"],["실거래가","rt.molit.go.kr"]].map(function(x){ return '<a class="btn small" href="https://'+x[1]+'" target="_blank" rel="noopener noreferrer"><img class="site-icon" src="https://www.google.com/s2/favicons?sz=32&domain_url='+x[1]+'" alt="" onerror="this.remove()">'+x[0]+' ↗</a>'; }).join("")+
+    [["네이버 부동산","new.land.naver.com"],["청약홈","www.applyhome.co.kr"],["기금e든든","enhuf.molit.go.kr"],["실거래가","rt.molit.go.kr"]].map(function(x){ return '<a class="btn small" href="https://'+x[1]+'" target="_blank" rel="noopener noreferrer">'+x[0]+' ↗</a>'; }).join("")+
     '</div></div></div>'+
   '</div>';
   $$("#setJump button").forEach(function(b){ b.onclick = function(){ openSetSec(b.dataset.j); }; });
@@ -3216,10 +3217,10 @@ function wfHtml(items){
   var cum = 0, bars = items.map(function(it){ var s0, e0; if(it[2]){ s0 = 0; e0 = it[1]; } else { s0 = cum; e0 = cum + it[1]; cum = e0; } return { k:it[0], v:it[1], s:s0, e:e0, tot:!!it[2] }; });
   var hi = Math.max.apply(null, bars.map(function(b){ return Math.max(b.s,b.e,0); })), lo = Math.min.apply(null, bars.map(function(b){ return Math.min(b.s,b.e,0); }));
   var rng = (hi-lo)||1, Y = function(v){ return (hi-v)/rng*100; };
-  return '<div class="wf" role="img" aria-label="'+bars.map(function(b){ return b.k+" "+fmtMan(b.v); }).join(", ")+'"><div class="wf-plot"><div class="wf-zero" style="top:'+Y(0).toFixed(2)+'%"></div>'+
+  return '<div class="wf" role="img" aria-label="'+bars.map(function(b){ return b.k+" "+fmtMan(b.v); }).join(", ")+'"><div class="wf-plot" style="grid-template-columns:repeat('+bars.length+',1fr)"><div class="wf-zero" style="top:'+Y(0).toFixed(2)+'%"></div>'+
     bars.map(function(b){ var top = Y(Math.max(b.s,b.e)), h = Math.abs(Y(b.s)-Y(b.e));
       return '<div class="wf-col" title="'+b.k+' '+fmtW(b.v)+'"><i class="'+(b.tot?"tot":b.v<0?"neg":"add")+'" style="top:'+top.toFixed(2)+'%;height:max(2px,'+h.toFixed(2)+'%)"></i></div>'; }).join("")+'</div>'+
-    '<div class="wf-lab">'+bars.map(function(b){ return '<div><span>'+b.k+'</span><b class="'+(b.v<0?"neg":"")+'">'+(b.v<0?"−":"")+fmtEok(Math.abs(b.v))+'</b></div>'; }).join("")+'</div></div>';
+    '<div class="wf-lab" style="grid-template-columns:repeat('+bars.length+',1fr)">'+bars.map(function(b){ return '<div><span>'+b.k+'</span><b class="'+(b.v<0?"neg":"")+'">'+(b.v<0?"−":"")+fmtEok(Math.abs(b.v))+'</b></div>'; }).join("")+'</div></div>';
 }
 function renderAssets(){
   var t = totals();
@@ -3466,7 +3467,7 @@ function invBoxHtml(goal, fc){
       (goal>=10e8 ? '모아야 할 돈이 <b>'+fmtEok(goal)+'</b>이에요. 목표 집값('+fmtEok(H.price)+')이 맞는지 확인해 보세요.' : '')+'</div>'+SET()+'</div>';
   return out+'<div class="invres">'+
       (function(){ // 세 칸 모두 같은 세 줄: 이름 / 날짜 / 작은 설명 (양 끝은 보통과 비교)
-        var rel = function(m){ if(!m || !fc.hit) return '&nbsp;'; var d = ymDiff(fc.hit, m), f = function(x){ x = Math.abs(x); return x>=12 ? Math.floor(x/12)+"년"+(x%12?" "+x%12+"달":"") : x+"달"; }; return d===0 ? '보통과 같아요' : '보통보다 '+f(d)+(d<0?' 빨라요':' 늦어요'); };
+        var rel = function(m){ if(!m || !fc.hit) return '&nbsp;'; var d = ymDiff(fc.hit, m), f = function(x){ x = Math.abs(x); return x>=12 ? Math.round(x/12)+"년" : x+"달"; }; return d===0 ? '보통과 같아요' : '보통보다 '+f(d)+(d<0?' 빨라요':' 늦어요'); };
         return '<div><span>잘 풀리면</span><b class="pos">'+lab(fc.lo)+'</b><small>'+rel(fc.lo)+'</small></div>'+
           '<div class="mid"><span>🙂 보통</span><b>'+lab(fc.hit)+'</b><small>'+diff(fc.hit)+'</small></div>'+
           '<div><span>안 풀리면</span><b class="neg">'+lab(fc.hi)+'</b><small>'+rel(fc.hi)+'</small></div>'; })()+'</div>'+

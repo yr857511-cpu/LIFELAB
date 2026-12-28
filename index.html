@@ -4927,5 +4927,10 @@ window.MI_SEL="h2,h3,h4,.lbl,.t,.evh,.at-label,.pcv-t,.loandd > summary,.subs-me
 /* 박스 명암 통일: 홈의 일정·최근 쓴 돈도 다른 박스와 같은 바탕·모서리·제목 줄 */
 @media(min-width:1000px){ .evmix .evpane{background:var(--card-bg);border-radius:16px;} .evmix .evh{background:var(--head-bg);} }
 </style>
+<style>
+/* 가계부 월 구조: 아래쪽에만 있던 여백 때문에 글자가 위로 밀려 보이던 것 */
+#v-ledger .ledm-secs .led-grp > .card-b:has(.led){padding-top:0 !important;padding-bottom:0 !important;}
+@media(max-width:760px){ .card .led-it .m,.card .evrow .evt{line-height:normal !important;} }
+</style>
 </body>
 </html>

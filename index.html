@@ -299,6 +299,14 @@ body.v-ledger .fab{display:flex;}
 .afchip.on{border-color:var(--accent-2);color:var(--accent-2);}
 .mini3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px;}
 .mini3>div{background:var(--surface-2);border-radius:10px;padding:8px 6px;text-align:center;min-width:0;}
+#v-assets .assetgrid .card.sparecard>.card-b{padding:14px 16px 16px !important;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;}
+.spare-g{display:grid;gap:8px;min-width:0;} .spare-g.g2{grid-template-columns:repeat(2,minmax(0,1fr));} .spare-g.g3{grid-template-columns:repeat(3,minmax(0,1fr));}
+.spare-g>*{display:flex;flex-direction:column;justify-content:flex-start;gap:3px;background:var(--surface-2);border:1px solid transparent;border-radius:10px;padding:10px 12px;min-width:0;text-align:left;}
+.spare-g span,.spare-g small{font-size:11.5px;line-height:1.4;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .spare-g b,.spare-g i{font-size:16px;font-weight:800;font-style:normal;line-height:24px;height:24px;white-space:nowrap;}
+.spare-g.in>*{border-color:var(--card-border);cursor:text;} .spare-g.in>*:focus-within{border-color:var(--accent);} .spare-g.in i{display:flex;align-items:center;gap:4px;font-weight:600;color:var(--ink-2);}
+#v-assets .sparecard .spare-g.in input{border-radius:0 !important;flex:1 1 0;width:0;min-width:0;height:24px !important;min-height:0 !important;padding:0 !important;margin:0;border:0 !important;background:none !important;box-shadow:none !important;outline:0 !important;font:inherit;font-weight:800;color:var(--ink);text-align:left !important;-moz-appearance:textfield;appearance:textfield;} #v-assets .sparecard .spare-g.in input::-webkit-inner-spin-button{appearance:none;margin:0;}
+@media(max-width:359px){.spare-g>*{padding:10px 8px;} .spare-g.g3 b{font-size:14.5px;}}
+@media(min-width:900px){.sparecard{grid-column:1/-1;} #v-assets .assetgrid .card.sparecard>.card-b{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;} .sparecard .g3{order:3;} .sparecard #spareR{order:4;} .sparecard .in{order:2;} .sparecard .g2:not(.in){order:1;}}
 .mini3 span{display:block;font-size:11px;color:var(--ink-muted);white-space:nowrap;}
 .mini3 b{display:block;font-size:15px;margin-top:2px;white-space:nowrap;}
 /* 설정 */
@@ -3249,13 +3257,56 @@ function renderAssets(){
       card("🐷 적금", (S.savs.length+(subsBal()?1:0))>1?fmtW(t.sav):"", "", "savs", sav||'<div class="empty">적금이 없어요</div>')+
       card("💸 빚", S.debts.length>1?fmtW(-t.debt):"", t.debt?"neg":"", "debts", debts||'<div class="empty">빚이 없어요</div>')+
       card("💳 통장", S.accts.length>1?fmtW(t.cash):"", "", "accts", acc||'<div class="empty">통장이 없어요</div>')+
+      spareCard()+
     '</div>';
+  var lp = $("#spareP"); if(lp) lp.oninput = function(){ SPAREP = Math.max(0, +lp.value||0)*1e4; $("#spareR").innerHTML = spareTryHtml(); };
   $$("#v-assets [data-edit]").forEach(function(r){ r.onclick = function(){ if(r.dataset.edit==="subs"){ openSubsEdit(); return; } openItem(r.dataset.edit, +r.dataset.i); }; });
   $$("#v-assets [data-add]").forEach(function(b){ b.onclick = function(){ var k = b.dataset.add;
     if(k==="accts") S.accts.push({ id:uid(), name:"새 통장", bal:0 });
     if(k==="savs") S.savs.push({ id:uid(), name:"새 적금", kind:"gen", monthly:100000, rate:3.5, start:NOWYM, months:12, match:0 });
     if(k==="debts") S.debts.push({ id:uid(), name:"새 대출", kind:"loan", limit:0, used:0, rate:5, pay:0 });
     save(); renderAssets(); openItem(k, S[k].length-1, true); }; });
+}
+// ================= 전역까지 버티기 (관리자 계정에만 보임) =================
+// 월급 − 군적금 − 생활비 − 마통 이자를 소집해제까지 달마다 이어, 마통 한도를 넘는지 본다
+var SPAREP = 0; // 사 볼 것 가격(저장 안 함)
+function spareMine(){ var a = acct(); return !!(a && a.admin===true); }
+function spareSim(add){ // add: 지금 더 쓰는 돈(+) 또는 넣는 돈(−). used가 음수면 통장에 남은 돈
+  var mt = S.debts.filter(function(d){ return d.kind==="mtong"; }), lim = 0, base = 0, rs = 0, cash = S.accts.reduce(function(s,a){ return s+(+a.bal||0); }, 0);
+  mt.forEach(function(d){ lim += +d.limit||0; base += +d.used||0; rs += (+d.used||0)*(+d.rate||0); });
+  var rate = base>0 ? rs/base : (mt[0] ? +mt[0].rate||0 : 0), living = +S.dayBudget || +S.svc.living || 0, extra = +((S.spare||{}).extra)||0;
+  var used = base - cash + (+add||0), top = used, rows = [], full = used>lim ? NOWYM : null;
+  svcMonths().forEach(function(m){ if(ymDiff(NOWYM, m.ym)<1) return;
+    var net = m.total + extra - m.dep - Math.round(living*m.days/m.dim) - Math.max(0,used)*rate/100/12;
+    rows.push({ ym:m.ym, rank:m.rank, net:net, whole:m.days===m.dim }); used -= net; top = Math.max(top, used);
+    if(!full && used>lim) full = m.ym; });
+  return { rows:rows, full:full, left:lim-base+cash, top:top, lim:lim, end:used, living:living };
+}
+// 전역까지 한도를 안 넘으려면 지금 넣어야 할 돈(만원 단위로 올림). keep: 따로 남겨 둘 비상금
+function spareNeed(buy, keep){ var ok = function(x){ var r = spareSim(buy-x); return r.top <= r.lim-(keep||0); }, lo = 0, hi = 1e6; if(ok(0)) return 0;
+  while(!ok(hi) && hi<1e10) hi *= 2; while(hi-lo>1000){ var m = (lo+hi)/2; if(ok(m)) hi = m; else lo = m; } return Math.ceil(hi/1e4)*1e4; }
+function spareMan(n){ var m = Math.round(Math.abs(n)/1e4); return m ? (n<0?"−":"")+m.toLocaleString("ko-KR")+"만" : "0원"; }
+function spareStock(n){ return INV && INV.v>0 && n>0 ? (n>INV.v ? "주식을 다 팔아도 모자라요" : "주식의 "+Math.max(0.1, n/INV.v*100).toFixed(1)+"%") : ""; }
+function spareTryHtml(){
+  var box = function(c, h, s, s2){ return '<div><b class="'+c+'">'+h+'</b><small>'+s+'</small>'+(s2?'<small>'+s2+'</small>':'')+'</div>'; };
+  if(!(SPAREP>0)) return box("", "가격을 넣어 보세요", "사려면 얼마를 마련해야 하는지 알려 줘요");
+  var B = spareSim(SPAREP), n = spareNeed(SPAREP), k = spareNeed(SPAREP, B.living), safe = "비상금까지 하면 "+spareMan(k), st = spareStock(n);
+  if(!n) return box("pos", "사도 버틸 수 있어요", "전역 때 마통 "+spareMan(Math.max(0,B.end)), k ? spareMan(k)+" 마련하면 비상금도 남아요" : "");
+  return box("neg", "사려면 "+spareMan(n)+" 마련하세요", (st ? st+", " : "")+safe, "그냥 사면 "+ymLabelK(B.full)+"에 마통이 차요");
+}
+function spareCard(){
+  if(!spareMine()) return "";
+  if(!S.spare) S.spare = { extra:0 };
+  var A = spareSim(0), by = [], n = spareNeed(0); if(!A.rows.length) return "";
+  A.rows.forEach(function(r){ if(!r.whole) return; var l = by[by.length-1]; if(!l || l.rank!==r.rank) by.push(l = { rank:r.rank, s:0, n:0 }); l.s += r.net; l.n++; });
+  var IN = 'style="background:none !important;border:0 !important;box-shadow:none !important;" type="number" inputmode="decimal" placeholder="0"';
+  return '<div class="card sparecard"><div class="card-h"><h3>🎖️ 전역까지 버티기</h3>'+tip("남는 돈|월급 − 군적금 − 생활비 − 마통 이자\n마련할 돈|전역까지 마통 한도를 안 넘으려면 지금 넣어야 하는 돈\n비상금|한 달 생활비\n주식|팔 때 내는 세금과 수수료는 뺐어요")+'<span class="sp"></span><span class="sub">나만 보여요</span></div><div class="card-b">'+
+    '<div class="spare-g g2"><div><span>마통이 차는 때</span><b class="'+(A.full?"neg":"pos")+'">'+(A.full?ymLabelK(A.full):"안 차요")+'</b><small>지금 '+spareMan(A.left)+' 남음</small></div>'+
+    '<div><span>전역까지 모자란 돈</span><b class="'+(n?"neg":"pos")+'">'+(n?spareMan(n):"없어요")+'</b><small>'+(n?spareStock(n)||"아무것도 안 사도":"전역 때 마통 "+spareMan(Math.max(0,A.end)))+'</small></div></div>'+
+    '<div class="spare-g g3">'+by.map(function(b){ var v = b.s/b.n, x = spareMan(v); return '<div><span>'+RANKS[b.rank]+' 남는 돈</span><b class="'+(x==="0원"?"":v<0?"neg":"pos")+'">월 '+x+'</b></div>'; }).join("")+'</div>'+
+    '<div class="spare-g g2 in"><label><span>사고 싶은 것</span><i><input id="spareP" min="0" value="'+(SPAREP?SPAREP/1e4:"")+'" '+IN+'>만원</i><small>가격</small></label>'+
+    '<label><span>월급 말고 버는 돈</span><i><input data-b="spare.extra" data-mult="10000" value="'+((S.spare.extra||0)/1e4||"")+'" '+IN+'>만원</i><small>매달</small></label></div>'+
+    '<div class="spare-g g1" id="spareR">'+spareTryHtml()+'</div></div></div>';
 }
 function invAcctPicker(){ var names = INVRAW && INVRAW.acc ? Object.keys(INVRAW.acc) : [];
   return '<div class="f" style="grid-template-columns:1fr;"><label><span>가져올 계좌</span><select data-b="invAcct"><option value="">전체 계좌'+(INVRAW?' ('+fmtMan(INVRAW.v)+')':'')+'</option>'+

@@ -2691,7 +2691,7 @@ function renderService(){
     '<td class="muted">'+(m.dep?fmtN(m.dep):"—")+'</td><td class="'+(aft<0?"neg":"")+(useLiving?" mh":"")+'"><b>'+fmtN(aft)+'</b></td>'+lv(m.living)+(useLiving?'<td class="'+(m.left<0?"neg":"")+'"><b>'+fmtN(m.left)+'</b></td>':'')+'</tr>'; }).join("");
   var offs = (S.svc.off||[]).slice().sort().reverse(), offPerDay = (+S.svc.meal||0)+(+S.svc.trans||0);
   var offHtml = '<div class="card"><div class="card-h"><h3>🧘 쉰 날</h3><span class="sub">'+offs.length+'일</span><span class="sp"></span><label class="btn sm offadd">＋<input type="date" id="offAdd"></label></div>'+
-    '<div class="card-b offlist">'+(offs.length ? offs.map(function(d){ var dy = offDeductYm(d), dd = pd(d), wk = dd.getDay()===0||dd.getDay()===6; return '<div class="kv"><span>'+d.slice(2).replace(/-/g,". ")+'. <span class="muted">'+"일월화수목금토"[dd.getDay()]+'</span></span><b>'+(wk?'<span class="muted">주말 · 영향 없음</span>':ymLabel(dy)+' 월급 −'+fmtN(offPerDay))+'</b><button class="xbtn" data-offdel="'+d+'" aria-label="지우기">✕</button></div>'; }).join("") : '<div class="empty">쉰 날이 없어요</div>')+tip('연가·병가로 안 나간 날을 넣으면 그 날 식비·교통비('+fmtN(offPerDay)+')가 빠져요. 월급 날('+(+S.svc.payDay||10)+'일) 뒤에 쉰 날은 다음 달 월급에서 빠져요.')+'</div></div>';
+    '<div class="card-b offlist">'+(offs.length ? offs.map(function(d){ var dy = offDeductYm(d), dd = pd(d), wk = dd.getDay()===0||dd.getDay()===6; return '<div class="kv"><span>'+d.slice(2).replace(/-/g,". ")+'. <span class="muted">'+"일월화수목금토"[dd.getDay()]+'</span></span><b>'+(wk?'<span class="muted">주말 · 영향 없음</span>':ymLabel(dy)+' 월급 -'+fmtN(offPerDay))+'</b><button class="xbtn" data-offdel="'+d+'" aria-label="지우기">✕</button></div>'; }).join("") : '<div class="empty">쉰 날이 없어요</div>')+tip('연가·병가로 안 나간 날을 넣으면 그 날 식비·교통비('+fmtN(offPerDay)+')가 빠져요. 월급 날('+(+S.svc.payDay||10)+'일) 뒤에 쉰 날은 다음 달 월급에서 빠져요.')+'</div></div>';
   $("#v-service").innerHTML =
     '<div class="tiles">'+
       '<div class="tile"><div class="t">복무 중 받는 월급</div><div class="v">'+fmtW(tot.pay+tot.meal+tot.trans)+'</div><div class="s">식비·교통 '+fmtEok(tot.meal+tot.trans)+' 포함</div></div>'+
@@ -3234,7 +3234,7 @@ function wfHtml(items){
   return '<div class="wf" role="img" aria-label="'+bars.map(function(b){ return b.k+" "+fmtMan(b.v); }).join(", ")+'"><div class="wf-plot" style="grid-template-columns:repeat('+bars.length+',1fr)"><div class="wf-zero" style="top:'+Y(0).toFixed(2)+'%"></div>'+
     bars.map(function(b){ var top = Y(Math.max(b.s,b.e)), h = Math.abs(Y(b.s)-Y(b.e));
       return '<div class="wf-col" title="'+b.k+' '+fmtW(b.v)+'"><i class="'+(b.tot?"tot":b.v<0?"neg":"add")+'" style="top:'+top.toFixed(2)+'%;height:max(2px,'+h.toFixed(2)+'%)"></i></div>'; }).join("")+'</div>'+
-    '<div class="wf-lab" style="grid-template-columns:repeat('+bars.length+',1fr)">'+bars.map(function(b){ return '<div><span>'+b.k+'</span><b class="'+(b.v<0?"neg":"")+'">'+(b.v<0?"−":"")+fmtEok(Math.abs(b.v))+'</b></div>'; }).join("")+'</div></div>';
+    '<div class="wf-lab" style="grid-template-columns:repeat('+bars.length+',1fr)">'+bars.map(function(b){ return '<div><span>'+b.k+'</span><b class="'+(b.v<0?"neg":"")+'">'+(b.v<0?"-":"")+fmtEok(Math.abs(b.v))+'</b></div>'; }).join("")+'</div></div>';
 }
 function renderAssets(){
   var t = totals();
@@ -3285,7 +3285,7 @@ function spareSim(add){ // add: 지금 더 쓰는 돈(+) 또는 넣는 돈(−).
 // 전역까지 한도를 안 넘으려면 지금 넣어야 할 돈(만원 단위로 올림). keep: 따로 남겨 둘 비상금
 function spareNeed(buy, keep){ var ok = function(x){ var r = spareSim(buy-x); return r.top <= r.lim-(keep||0); }, lo = 0, hi = 1e6; if(ok(0)) return 0;
   while(!ok(hi) && hi<1e10) hi *= 2; while(hi-lo>1000){ var m = (lo+hi)/2; if(ok(m)) hi = m; else lo = m; } return Math.ceil(hi/1e4)*1e4; }
-function spareMan(n){ var m = Math.round(Math.abs(n)/1e4); return m ? (n<0?"−":"")+m.toLocaleString("ko-KR")+"만" : "0원"; }
+function spareMan(n){ var m = Math.round(Math.abs(n)/1e4); return m ? (n<0?"-":"")+m.toLocaleString("ko-KR")+"만" : "0원"; }
 function spareStock(n){ return INV && INV.v>0 && n>0 ? (n>INV.v ? "주식을 다 팔아도 모자라요" : "주식의 "+Math.max(0.1, n/INV.v*100).toFixed(1)+"%") : ""; }
 function spareTryHtml(){
   var box = function(c, h, s, s2){ return '<div><b class="'+c+'">'+h+'</b><small>'+s+'</small>'+(s2?'<small>'+s2+'</small>':'')+'</div>'; };
@@ -3388,7 +3388,7 @@ function renderHouse(){
         '</svg>'+'<i class="hc-ln" hidden></i><i class="hc-dot" hidden></i><div class="hc-tip" hidden></div>'+houseChartMarks(pts, goal, fc, pj, nTarget, X, Y, W, Hh)+GRID.map(function(v){ return '<span class="cx-yl" style="top:'+(Y(v)/Hh*100).toFixed(2)+'%">'+fmtEok(v)+'</span>'; }).join('')+'</div>'+
       '<div class="legend">'+(IS?'<span><i class="iv"></i>보통</span><span><i class="gain"></i>투자 수익</span><span><i class="cmp"></i>투자 안 하면</span>':'<span><i></i>예상 순자산</span><span><i class="g"></i>필요한 돈</span>')+'</div>'+
       (function(){ if(!IS || !(nTarget>0) || !bandP[Math.min(nTarget,bandP.length-1)]) return ''; var k = Math.min(nTarget, pts.length-1, bandP.length-1), md = bandP[k][1], base = pts[k].w, gain = md - base;
-        return '<div class="legend-sum">'+ymLabelK(H.target)+' 예상 · 원금 <b>'+fmtEok(Math.max(0,base))+'</b> + 투자 수익 <b class="'+(gain>=0?'pos':'neg')+'">'+(gain<0?'−':'')+fmtEok(Math.abs(gain))+'</b></div>'; })()+
+        return '<div class="legend-sum">'+ymLabelK(H.target)+' 예상 · 원금 <b>'+fmtEok(Math.max(0,base))+'</b> + 투자 수익 <b class="'+(gain>=0?'pos':'neg')+'">'+(gain<0?'-':'')+fmtEok(Math.abs(gain))+'</b></div>'; })()+
       '<div class="kv kvkey"><span>'+ymLabelK(H.target)+'에 사려면</span><b>'+(need==null?"목표 때를 바꿔 주세요":"한 달에 "+fmtEok(need))+'</b></div>'+
       (function(){ var KV = ''+
 
@@ -3567,7 +3567,7 @@ function fundPlanHtml(pk, goal){
   // 분양: 중도금은 보통 중도금 대출로 → 잔금 때 주담대로 갈아탐. 매매: 잔금 때 주담대
   var balCash = Math.max(0, bal + mid - L) - (H.kind==="new" ? 0 : 0);
   var needAtContract = dep, needAtBalance = balCash + C.tax + C.broker + C.moving + C.etc, total = needAtContract + needAtBalance;
-  var row = function(k, v, sub, cls){ return '<div class="kv"><span>'+k+(sub?' <span class="muted">'+sub+'</span>':'')+'</span><b class="'+(cls||"")+'">'+(v<0?"−":"")+fmtEok(Math.abs(v))+'</b></div>'; };
+  var row = function(k, v, sub, cls){ return '<div class="kv"><span>'+k+(sub?' <span class="muted">'+sub+'</span>':'')+'</span><b class="'+(cls||"")+'">'+(v<0?"-":"")+fmtEok(Math.abs(v))+'</b></div>'; };
   return '<div class="card hero money hg-money"><div class="lbl">💰 필요한 돈<span class="sp" style="flex:1"></span><span class="muted">'+(H.apt?esc(H.apt)+' · ':'')+(H.kind==="new"?"분양":"매매")+'</span></div>'+
     '<div class="big">'+fmtEokW(goal!=null?goal:total)+'</div>'+
     '<div class="money-sub">집값 '+fmtEok(p)+' · 월 상환 '+fmtEok(pk.monthly)+'</div>'+
@@ -4253,12 +4253,12 @@ function renderSubs(){
     if(lo==null || !isFinite(lo)) return; (ty<60 ? G.s : ty<=85 ? G.m : G.l).push({ lo:lo, av:av, n:x.name }); }); });
   var gBul = function(k, nm){ var a = G[k]; if(!a.length) return '<div class="bul"><div class="bul-h"><span>'+nm+'</span><span class="muted">자료 없음</span></div><div class="bul-t bul-t0"></div><div class="bul-s"><span>최근 1년 공고 없음</span></div></div>';
     var avg = a.reduce(function(t,p){ return t+p.lo; },0)/a.length, mn = Math.min.apply(null, a.map(function(p){ return p.lo; })), P = function(v){ return Math.max(0,Math.min(100,v/84*100)).toFixed(1); }, ok = sc.total>=avg;
-    return '<div class="bul" title="'+nm+' · 제일 낮은 '+Math.round(mn)+'점 · 보통 '+avg.toFixed(1)+'점 · 나 '+sc.total+'점"><div class="bul-h"><span>'+nm+' <span class="muted">'+a.length+'건</span></span><b class="'+(ok?"pos":"neg")+'">'+(ok?"✓ 넘음":"−"+Math.ceil(avg-sc.total)+"점")+'</b></div>'+
+    return '<div class="bul" title="'+nm+' · 제일 낮은 '+Math.round(mn)+'점 · 보통 '+avg.toFixed(1)+'점 · 나 '+sc.total+'점"><div class="bul-h"><span>'+nm+' <span class="muted">'+a.length+'건</span></span><b class="'+(ok?"pos":"neg")+'">'+(ok?"✓ 넘음":"-"+Math.ceil(avg-sc.total)+"점")+'</b></div>'+
       '<div class="bul-t"><i class="need" style="width:'+P(avg)+'%"></i><i class="lo" style="left:'+P(mn)+'%"></i><i class="me" style="left:'+P(sc.total)+'%"></i></div>'+
       '<div class="bul-s"><span>보통 '+avg.toFixed(1)+'점 · 제일 낮은 '+Math.round(mn)+'점</span></div></div>'; };
   var gRow = function(k, nm){ var a = G[k]; if(!a.length) return '<tr><td>'+nm+'</td><td colspan="3" class="muted">자료 없음</td></tr>';
     var avg = a.reduce(function(t,p){ return t+p.lo; },0)/a.length, mn = Math.min.apply(null, a.map(function(p){ return p.lo; }));
-    return '<tr><td>'+nm+' <span class="muted">'+a.length+'건</span></td><td>'+Math.round(mn)+'</td><td><b>'+avg.toFixed(1)+'</b></td><td class="'+(sc.total>=avg?"pos":"neg")+'">'+(sc.total>=avg?"평균 넘음":"−"+Math.ceil(avg-sc.total)+"점")+'</td></tr>'; };
+    return '<tr><td>'+nm+' <span class="muted">'+a.length+'건</span></td><td>'+Math.round(mn)+'</td><td><b>'+avg.toFixed(1)+'</b></td><td class="'+(sc.total>=avg?"pos":"neg")+'">'+(sc.total>=avg?"평균 넘음":"-"+Math.ceil(avg-sc.total)+"점")+'</td></tr>'; };
   var statCard = '<div class="card"><div class="card-h"><h3>📊 대전·세종 당첨 가점</h3><span class="sp"></span><span class="sub">최근 1년 공고</span></div><div class="card-b">'+
     '<div class="bul-key"><span><i class="me"></i>나 '+sc.total+'점</span><span><i class="need"></i>보통 붙는 점수</span><span><i class="lo"></i>제일 낮은 점수</span></div>'+gBul("s","59㎡ 이하")+gBul("m","60~85㎡")+gBul("l","85㎡ 초과")+
     ''+tip('최근 1년 대전·세종 청약에서 붙은 사람 중 제일 낮은 점수예요.')+'</div></div>';
@@ -4371,7 +4371,7 @@ function taxHtml(x){
     (TAXOPEN ? '<div class="taxdet">'+
       '<div class="muted tl">① 살 때</div>'+
       '<div class="kv"><span>취득세 <span class="muted">'+T.rate.toFixed(2).replace(/\.?0+$/,"")+'% (6억 이하 1%, 9억 초과 3%)</span></span><b>'+w(T.acq)+'</b></div>'+
-      (T.cut?'<div class="kv"><span>첫 집 감면 <span class="muted">12억 이하만</span></span><b class="pos">−'+w(T.cut)+'</b></div>':'')+
+      (T.cut?'<div class="kv"><span>첫 집 감면 <span class="muted">12억 이하만</span></span><b class="pos">-'+w(T.cut)+'</b></div>':'')+
       '<div class="kv"><span>지방교육세 <span class="muted">취득세의 10%</span></span><b>'+w(T.edu)+'</b></div>'+
       '<div class="kv"><span>농어촌특별세 <span class="muted">'+(T.farm?"전용 85㎡ 초과 0.2%":"85㎡ 이하 면제")+'</span></span><b>'+w(T.farm)+'</b></div>'+
       '<div class="muted tl">② 매년 (첫해)</div>'+

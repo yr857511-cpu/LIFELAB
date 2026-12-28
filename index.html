@@ -1973,7 +1973,6 @@ body.v-ledger .fab{display:flex !important;}
 @media (max-width:760px){
   .card-h .ibtn,.card-h .btn.sm{height:34px !important;min-height:34px !important;border-radius:10px !important;} .card-h .ibtn{width:34px !important;}
   .card-h .seg{height:34px !important;border-radius:10px !important;} .card-h .seg button{height:28px !important;}
-  .mainbox>.card-h>h3{margin-left:-2px;}
   .card-b .mnav .ibtn{width:34px !important;height:34px !important;}
   .card-h .btn.sm:not(:has(span)):is([data-go]){min-width:34px;} #v-settings .set-card>.set-h{height:50px !important;min-height:50px !important;padding-top:0 !important;padding-bottom:0 !important;box-sizing:border-box;} .fsum #subArea,#subArea{min-height:34px;} #v-settings .set-group h3{font-size:14.5px !important;}
   #v-settings .btn.sm{height:34px !important;border-radius:10px !important;}
@@ -2004,6 +2003,12 @@ body.v-ledger .fab{display:flex !important;}
 .card .irow,.card .evrow,.evpane .evrow,.card .poprow,.card .kv,#sheet .kv,.card.hero .fund-more,.card.hero .loandd,.card.hero .money-b,.fund-det,.hh-status,.subs-me .bul,.subs-me summary,.set-group .f.fg{border-image:conic-gradient(var(--line) 0 0) 1/1/0 var(--lo,16px) !important;}
 #sheet .kv{--lo:14px;} .card.hero{--lo:18px;} .card.hero :is(.irow,.kv){--lo:18px;} .hh-status{--lo:18px;}
 @media(min-width:1000px){ .ha-hero .hh-stats{border-image:conic-gradient(var(--line) 0 0) 1/1/0 var(--lo,16px) !important;--lo:24px;} .card.hero,.card.hero :is(.irow,.kv){--lo:24px;} .hh-status{--lo:24px;} }
+/* 왼쪽 여백: 모든 칸의 제목과 내용은 칸 끝에서 17px(테두리 포함). 왼쪽 색 띠(3px)가 있는 칸은 그만큼 뺀다. work/left.py로 잰다 */
+.card.hero{padding-left:16px !important;padding-right:16px !important;} .card.hero.mainbox{padding-left:14px !important;}
+.card.hero,.card.hero :is(.irow,.kv),.hh-status,.ha-hero .hh-stats{--lo:16px !important;} .card.hero.mainbox,.card.hero.mainbox :is(.irow,.kv,.hh-status,.hh-stats){--lo:16px 0 14px !important;}
+.card.mainbox:not(.hero) > :is(.card-h,.card-b){padding-left:14px !important;}
+#v-assets .irow,#v-assets .grid4 .irow,.card.hero .irow.loanrow{padding-left:0 !important;padding-right:0 !important;} .led-day{padding-left:0;padding-right:0;}
+.card > .tscroll .tbl :is(th,td):first-child{padding-left:16px !important;} .card > .tscroll .tbl :is(th,td):last-child{padding-right:16px !important;}
 /* == 줄 끝 == */
 </style>
 </head>
@@ -4932,7 +4937,9 @@ window.MI_SEL="h2,h3,h4,.lbl,.t,.evh,.at-label,.pcv-t,.loandd > summary,.subs-me
     arrows:'<polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/><line x1="3" y1="12" x2="21" y2="12"/>'
   };
   var E={"💰":"wallet","🧭":"compass","💾":"save","🏭":"grid","📈":"trend","📉":"down","✨":"zap","⚡":"zap","📅":"cal","📆":"cal","🗓":"cal","🏦":"bank","🏛":"bank","💡":"bulb","📚":"book","📘":"book","📒":"bookopen","🩺":"pulse","💵":"cash","🔄":"refresh","⚖":"scale","🛒":"cart","🧘":"mind","🏢":"building","🎯":"target","🧾":"receipt","📝":"edit","✏":"edit","📊":"bars","🏠":"home","🏡":"home","⭐":"star","🔍":"search","🔎":"search","💱":"swap","⚙":"gear","📁":"folder","🗂":"folder","🧮":"calc","🧱":"grid","🟩":"grid","🎖":"medal","🥇":"medal","🐷":"piggy","🪙":"coin","🛢":"drop","⛽":"drop","😨":"gauge","🔑":"key","⚠":"alert","📜":"scroll","📋":"clip","❓":"help","🎬":"film","📤":"upload","📱":"phone","🔌":"plug","🧪":"flask","🧹":"eraser","🥧":"pie","🔀":"shuffle","🖥":"monitor","🌐":"globe","➕":"plus","👤":"user","📨":"send","🤖":"cpu","🔥":"flame","🟤":"dot","🏰":"shield","💎":"gem","⏳":"hourglass","🤪":"smile","🧠":"bulb","↔":"arrows","🛠":"tool","💳":"card","💸":"minus","📥":"download","☁":"cloud","🗺":"map","📐":"ruler","🏗":"layers","📍":"pin"};
-  function svg(k){ return '<svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[k]+'</svg>'; }
+  // 좁은 그림은 왼쪽이 비어 보여서, 다른 아이콘과 시작하는 자리를 맞춘다
+  var LX={bulb:1,bars:2,medal:2,piggy:1,film:2,phone:2,plug:2,plus:1,flame:3,dot:1,hourglass:2};
+  function svg(k){ return '<svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(LX[k] ? '<g transform="translate(-'+LX[k]+' 0)">'+P[k]+'</g>' : P[k])+'</svg>'; }
   var RE=/^\s*((?:\p{Extended_Pictographic}|[←-⇿])️?)\s*/u;
   function key(ch){ ch=ch.replace(/️/g,""); return E[ch]; }
   var SEL=window.MI_SEL||"h2,h3,h4";

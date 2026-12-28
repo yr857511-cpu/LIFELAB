@@ -1999,6 +1999,12 @@ body.v-ledger .fab{display:flex !important;}
 [data-theme="light"]{--warn:#b45f06;} [data-theme="light"] :is(.cal-h .sat,.cal-d.sat){color:#2563eb;} [data-theme="light"] :is(.cal-h .sun,.cal-d.sun){color:#d63b3b;}
 @media(max-width:760px){ .sheet .seg button{letter-spacing:-.04em;padding-left:2px !important;padding-right:2px !important;} }
 .offadd .ico{width:16px;height:16px;vertical-align:middle;}
+/* == 줄 하나로 == 칸 안의 가로줄은 모두 칸 끝에서 끝까지, 실선, 같은 색. 안쪽 여백(--lo)만큼 줄만 바깥으로 늘린다(글자 자리는 그대로).
+   새 줄을 만들면 여기에 넣고 work/lines.py로 잰다 */
+.card .irow,.card .evrow,.evpane .evrow,.card .poprow,.card .kv,#sheet .kv,.card.hero .fund-more,.card.hero .loandd,.card.hero .money-b,.fund-det,.hh-status,.subs-me .bul,.subs-me summary,.set-group .f.fg{border-image:conic-gradient(var(--line) 0 0) 1/1/0 var(--lo,16px) !important;}
+#sheet .kv{--lo:14px;} .card.hero{--lo:18px;} .card.hero :is(.irow,.kv){--lo:18px;} .hh-status{--lo:18px;}
+@media(min-width:1000px){ .ha-hero .hh-stats{border-image:conic-gradient(var(--line) 0 0) 1/1/0 var(--lo,16px) !important;--lo:24px;} .card.hero,.card.hero :is(.irow,.kv){--lo:24px;} .hh-status{--lo:24px;} }
+/* == 줄 끝 == */
 </style>
 </head>
 <body>
@@ -3599,7 +3605,7 @@ function fundPlanHtml(pk, goal){
       '<div class="kv"><span>잔금 낼 때</span><b>'+fmtEok(needAtBalance)+'</b></div>'+
       '<div class="fund-more"><span>나눠 보기</span></div>'+
       '</div>'+
-    (FUND_OPEN ? '<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px;">'+
+    (FUND_OPEN ? '<div class="fund-det" style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px;">'+
     '<div class="muted" style="font-size:12px;margin-bottom:2px;">① 계약할 때</div>'+row("계약금", dep, (+H.deposit||0)+"%")+
     (H.kind==="new" ? '<div class="muted" style="font-size:12px;margin:8px 0 2px;">② 중도금 (보통 중도금 대출)</div>'+row("중도금", mid, (+H.midPct||0)+"% · 이자 후불이 많음") : '')+
     '<div class="muted" style="font-size:12px;margin:8px 0 2px;">'+(H.kind==="new"?"③":"②")+' 잔금 · 입주할 때</div>'+

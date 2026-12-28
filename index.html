@@ -2965,13 +2965,18 @@ function openDay(x, presetDate){
       var K = [["1","2","3","del"],["4","5","6","-"],["7","8","9","+"],["00","0","C","="]];
       sh.innerHTML = '<h4>'+dateRow+'<span class="sp"></span><button class="x" id="dX" aria-label="닫기">✕</button></h4>'+
         '<div class="dq-amt"><span class="dq-won">₩</span><div><div class="dq-v'+(v?"":" z")+'">'+(v?v.toLocaleString("ko-KR"):"0")+'</div>'+(hasOp?'<div class="dq-ex">'+esc(expr.replace(/-/g," − ").replace(/\+/g," + "))+'</div>':'')+'</div></div>'+
+        (isNew?'':'<div class="dq-meta dq-name"><input type="text" id="dMemo" value="'+esc(x.memo)+'" placeholder="이름 (예: 점심, 편의점)" aria-label="이름" autocomplete="off"></div>')+   // 이미 적은 기록은 이름을 여기서 바로 고친다
         '<div class="dq-dir"><button class="btn dq-in" data-d="1">수입</button><button class="btn dq-out" data-d="-1">지출</button><button class="btn dq-top" data-d="top">생활비 추가</button></div>'+
         '<div class="dq-pad">'+K.map(function(r){ return r.map(function(k){ return '<button data-k="'+k+'" class="'+(/[\-+=]|del|C/.test(k)?"op":"")+'">'+(k==="del"?"⌫":k==="-"?"−":k)+'</button>'; }).join(""); }).join("")+'</div>'+
-        (isNew?'':'<div class="acts" style="margin-top:10px;"><button class="btn" id="dDel" style="color:var(--neg);">삭제</button></div>');
-      var press = function(k){ if(k==="del") expr = expr.slice(0,-1); else if(k==="C") expr = ""; else if(k==="=") expr = String(Math.max(0,dCalc(expr)) || ""); else if(k==="+"||k==="-"){ if(!expr) return; expr = expr.replace(/[+\-]$/,"")+k; } else { if(expr.replace(/.*[+\-]/,"").length>=10) return; expr = (expr==="0"?"":expr)+k; } draw(sh); };
+        (isNew?'':'<div class="acts" style="margin-top:10px;"><button class="btn" id="dDel" style="color:var(--neg);">삭제</button><button class="btn pri" id="dSave">저장</button></div>');
+      var keep = function(){ var m = $("#dMemo",sh); if(m) x.memo = m.value.trim(); };
+      if($("#dSave",sh)){ $("#dSave",sh).onclick = function(){ if(!(dCalc(expr)>0)){ toast("금액을 넣어 주세요"); fxmShake($(".dq-amt",sh)); return; } keep(); if(x.top && !x.memo) x.memo = "생활비 추가 입금"; finish(x.cat); };
+        $("#dMemo",sh).onkeydown = function(e){ if(e.key==="Enter" && !e.isComposing){ e.preventDefault(); $("#dSave",sh).click(); } };
+        $$(".dq-dir button",sh).forEach(function(b){ b.setAttribute("aria-pressed", b.dataset.d===(x.top?"top":String(dir)) ? "true" : "false"); }); }
+      var press = function(k){ keep();  if(k==="del") expr = expr.slice(0,-1); else if(k==="C") expr = ""; else if(k==="=") expr = String(Math.max(0,dCalc(expr)) || ""); else if(k==="+"||k==="-"){ if(!expr) return; expr = expr.replace(/[+\-]$/,"")+k; } else { if(expr.replace(/.*[+\-]/,"").length>=10) return; expr = (expr==="0"?"":expr)+k; } draw(sh); };
       $$(".dq-pad button",sh).forEach(function(b){ b.onclick = function(){ press(b.dataset.k); }; });
       $$(".dq-dir button",sh).forEach(function(b){ b.onclick = function(){ if(!(dCalc(expr)>0)){ toast("금액을 넣어 주세요"); fxmShake($(".dq-amt",sh)); return; }
-        if(b.dataset.d==="top"){ dir = 1; x.top = true; x.memo = x.memo || "생활비 추가 입금"; finish("생활비 추가"); return; }   // 추가 입금은 분류 고를 필요 없이 바로 저장
+        keep(); if(b.dataset.d==="top"){ dir = 1; x.top = true; x.memo = x.memo || "생활비 추가 입금"; finish("생활비 추가"); return; }   // 추가 입금은 분류 고를 필요 없이 바로 저장
         delete x.top; dir = +b.dataset.d; step = 2; draw(sh); }; });
       keyH = function(e){ if(!$("#sheetBg").classList.contains("on") || e.target.tagName==="INPUT") return; var k = e.key; if(/^[0-9]$/.test(k)) press(k); else if(k==="Backspace") press("del"); else if(k==="+"||k==="-") press(k); else if(k==="Enter"||k==="=") { e.preventDefault(); press("="); } else return; };
       document.addEventListener("keydown", keyH);

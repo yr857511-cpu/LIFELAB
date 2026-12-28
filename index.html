@@ -2003,6 +2003,11 @@ body.v-ledger .fab{display:flex !important;}
 [data-theme="light"]{--warn:#b45f06;} [data-theme="light"] :is(.cal-h .sat,.cal-d.sat){color:#2563eb;} [data-theme="light"] :is(.cal-h .sun,.cal-d.sun){color:#d63b3b;}
 @media(max-width:760px){ .sheet .seg button{letter-spacing:-.04em;padding-left:2px !important;padding-right:2px !important;} }
 .offadd .ico{width:16px;height:16px;vertical-align:middle;}
+/* 설정 간단히: 더 보기, 계정 한 줄 */
+.set-more{display:flex;align-items:center;justify-content:space-between;width:calc(100% + 32px);margin:14px -16px 0;padding:0 16px;height:46px;appearance:none;border:0;border-top:1px solid var(--line);background:none;color:var(--ink-2);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;}
+.set-more::after{content:"";width:7px;height:7px;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:rotate(45deg);margin-top:-4px;} .set-more[aria-expanded="true"]::after{transform:rotate(-135deg);margin-top:4px;}
+.set-mb{padding:2px 0 4px;} .set-mb[hidden]{display:none;} .set-more[aria-expanded="false"]{margin-bottom:-14px;} .set-card .set-h .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.set-acc{display:flex;align-items:center;gap:8px;} .set-who{flex:1;min-width:0;} .set-who>b{display:flex;align-items:center;font-size:14.5px;margin-bottom:2px;} .set-who>b+.syncline{font-size:12.5px;color:var(--ink-muted);}
 /* == 줄 하나로 == 칸 안의 가로줄은 모두 칸 끝에서 끝까지, 실선, 같은 색. 안쪽 여백(--lo)만큼 줄만 바깥으로 늘린다(글자 자리는 그대로).
    새 줄을 만들면 여기에 넣고 work/lines.py로 잰다 */
 .card .irow,.card .evrow,.evpane .evrow,.card .poprow,.card .kv,#sheet .kv,.card.hero .fund-more,.card.hero .loandd,.card.hero .money-b,.fund-det,.hh-status,.subs-me .bul,.subs-me summary,.set-group .f.fg{border-image:conic-gradient(var(--line) 0 0) 1/1/0 var(--lo,16px) !important;}
@@ -2644,47 +2649,53 @@ function homeRecentCard(){
 
 // ================= 설정 (한 번 정해 두면 잘 안 바꾸는 값 모음) =================
 var SET_BACK = "home";
-var SETOPEN = lsGet("setOpen", {});
-function openSetSec(id){ SETOPEN[id] = true; lsSet("setOpen", SETOPEN); var el = document.getElementById("set-"+id); if(el){ el.classList.add("open"); el.scrollIntoView({ behavior:"smooth", block:"start" }); } }
-function goSet(sec){ if(CUR!=="settings") SET_BACK = CUR; if(sec){ SETOPEN[sec] = true; lsSet("setOpen", SETOPEN); } show("settings"); if(sec) setTimeout(function(){ openSetSec(sec); }, 60); }
+var SETOPEN = {};
+// 한 번에 한 칸만 펼친다. 설정을 새로 열면 모두 접힌 채로 시작한다
+function setOnly(id){ SETOPEN = {}; if(id) SETOPEN[id] = true; $$("#v-settings .set-card:not(.set-inline)").forEach(function(c){ c.classList.toggle("open", c.id==="set-"+id); }); }
+function openSetSec(id){ setOnly(id); var el = document.getElementById("set-"+id); if(el) el.scrollIntoView({ behavior:"smooth", block:"start" }); }
+function goSet(sec){ if(CUR!=="settings"){ SET_BACK = CUR; SETOPEN = {}; } if(sec){ SETOPEN = {}; SETOPEN[sec] = true; } show("settings"); if(sec) setTimeout(function(){ openSetSec(sec); }, 60); }
 document.addEventListener("click", function(e){ var b = e.target.closest && e.target.closest("[data-goset]"); if(b){ e.preventDefault(); goSet(b.dataset.goset); } });
 function renderSettings(){
   var H = S.house, a = acct();
   // 설정 칸은 접어 두고 제목을 누르면 펼침(긴 입력칸이 한꺼번에 보이지 않게)
   var sec = function(id, title, sub, body){ var op = !!SETOPEN[id]; return '<div class="card set-card'+(op?" open":"")+'" id="set-'+id+'"><div class="card-h set-h" data-sett="'+id+'"><h3>'+title+'</h3><span class="sp"></span>'+(sub?'<span class="sub">'+sub+'</span>':'')+'<span class="chev">▾</span></div><div class="card-b">'+body+'</div></div>'; };
-  var svc = sec("svc", "🎖️ 복무", "2026년 기준값", ''+
-      '<div class="f fg">'+inp("복무 시작일","svc.start",S.svc.start,{type:"date"})+inp("훈련소 끝난 날","svc.trainEnd",S.svc.trainEnd,{type:"date"})+inp("복무 기간(개월)","svc.months",S.svc.months)+inp("월급 날(매달 며칠)","svc.payDay",S.svc.payDay,{ph:"10"})+'</div>'+
-      '<div class="f fg">'+inp("이병 기간(개월)","svc.rankMonths.0",S.svc.rankMonths[0])+inp("일병 기간(개월)","svc.rankMonths.1",S.svc.rankMonths[1])+inp("상병 기간(개월)","svc.rankMonths.2",S.svc.rankMonths[2])+'</div>'+
+  // 자주 안 바꾸는 값은 한 번 더 눌러야 보인다
+  var more = function(id, title, body){ var o = !!SETOPEN["more_"+id]; return '<button type="button" class="set-more" data-setmore="'+id+'" aria-expanded="'+o+'">'+title+'</button><div class="set-mb"'+(o?"":" hidden")+'>'+body+'</div>'; };
+  var endD = svcEnd(), endT = ymd(endD).slice(2).replace(/-/g,".")+" 소집해제";
+  var svc = sec("svc", "🎖️ 복무", endT, ''+
+      '<div class="f fg">'+inp("복무 시작일","svc.start",S.svc.start,{type:"date"})+inp("월급 날(매달 며칠)","svc.payDay",S.svc.payDay,{ph:"10"})+inp("월 생활비(원)","svc.living",S.svc.living,{ph:"적금 외 쓰는 돈"})+inp("월 근무일","svc.workDays",S.svc.workDays,{ph:"비우면 평일 자동"})+'</div>'+
+    more("svc", "기간과 봉급 (2026년 기준)", ''+
+      '<div class="f fg">'+inp("훈련소 끝난 날","svc.trainEnd",S.svc.trainEnd,{type:"date"})+inp("복무 기간(개월)","svc.months",S.svc.months)+inp("이병 기간(개월)","svc.rankMonths.0",S.svc.rankMonths[0])+inp("일병 기간(개월)","svc.rankMonths.1",S.svc.rankMonths[1])+inp("상병 기간(개월)","svc.rankMonths.2",S.svc.rankMonths[2])+'</div>'+
       '<div class="f fg">'+inp("이병 봉급(만원)","svc.pay.0",S.svc.pay[0],{mult:1e4,dec:1})+inp("일병 봉급(만원)","svc.pay.1",S.svc.pay[1],{mult:1e4,dec:1})+inp("상병 봉급(만원)","svc.pay.2",S.svc.pay[2],{mult:1e4,dec:1})+inp("병장 봉급(만원)","svc.pay.3",S.svc.pay[3],{mult:1e4,dec:1})+'</div>'+
-      '<div class="f fg">'+inp("중식비(원/일)","svc.meal",S.svc.meal)+inp("교통비(원/일)","svc.trans",S.svc.trans)+inp("월 근무일","svc.workDays",S.svc.workDays,{ph:"비우면 평일 자동"})+inp("월 생활비(원)","svc.living",S.svc.living,{ph:"적금 외 쓰는 돈"})+'</div>'+
-    ''+tip('이병 2달 → 일병 6달 → 상병 6달 → 병장 순서예요. 첫 달 월급은 들어간 날부터 날짜만큼 나와요.')+'');
-  var led = sec("ledger", "📒 가계부", "", '<div class="f fg">'+inp("누적 잔액 시작(원)","cashStart",S.cashStart)+inp("시작 월","cashStartYm",S.cashStartYm||"",{type:"month"})+inp("한 달 예산(원)","dayBudget",S.dayBudget,{ph:"매일 쓰는 돈 한도"})+'</div>'+
+      '<div class="f fg">'+inp("중식비(원/일)","svc.meal",S.svc.meal)+inp("교통비(원/일)","svc.trans",S.svc.trans)+'</div>')+
+    tip('이병 2달 → 일병 6달 → 상병 6달 → 병장 순서예요. 첫 달 월급은 들어간 날부터 날짜만큼 나와요.'));
+  var led = sec("ledger", "📒 가계부", +S.dayBudget>0 ? "예산 월 "+fmtEok(S.dayBudget) : "", '<div class="f fg">'+inp("한 달 예산(원)","dayBudget",S.dayBudget,{ph:"매일 쓰는 돈 한도"})+inp("누적 잔액 시작(원)","cashStart",S.cashStart)+inp("시작 월","cashStartYm",S.cashStartYm||"",{type:"month"})+'</div>'+
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;"><button class="btn sm" id="setCats">✎ 분류 편집 <span class="muted" style="font-weight:400;">'+S.dayCats.length+'개</span></button><button class="btn sm" id="setImport">📥 가져오기 (엑셀·가계부 앱 CSV)</button></div>'+
     ''+tip('예산 = 한 달에 쓸 돈 한도예요.')+'');
-  var house = sec("house", "🏡 부동산", "", ''+
+  var house = sec("house", "🏡 부동산", +H.price>0 ? fmtEok(H.price)+(H.target ? " · "+ymLabelK(H.target) : "") : "", ''+
       '<div class="f fg">'+inp("목표 집값(만원)","house.price",H.price,{mult:1e4})+inp("목표 시기","house.target",H.target,{type:"month"})+'</div>'+
-      '<div class="f fg">'+'<label><span>지역</span><select data-b="house.region"><option value="local"'+(H.region==="local"?" selected":"")+'>지방 (비규제)</option><option value="metro"'+(H.region==="metro"?" selected":"")+'>수도권 (비규제)</option><option value="reg"'+(H.region==="reg"?" selected":"")+'>규제지역</option></select></label>'+'<label><span>집 종류</span><select data-b="house.kind"><option value="resale"'+(H.kind!=="new"?" selected":"")+'>기존 아파트 (매매)</option><option value="new"'+(H.kind==="new"?" selected":"")+'>분양 (신축)</option></select></label>'+'<label><span>전용면적</span><select data-b="house.area85" data-bool="1"><option value="1"'+(H.area85?" selected":"")+'>85㎡ 이하</option><option value="0"'+(!H.area85?" selected":"")+'>85㎡ 초과</option></select></label>'+'<label><span>대출 기간</span><select data-b="house.term" data-num="1">'+[10,15,20,30,40].map(function(y){ return '<option value="'+y+'"'+(+H.term===y?" selected":"")+'>'+y+'년</option></div></div>'; }).join("")+'</select></label>'+'</div>'+
-      '<div class="f fg">'+'<label><span>생애최초</span><span class="chk"><input type="checkbox" data-b="house.first"'+(H.first?" checked":"")+'> 처음 사는 집</span></label>'+'<label><span>중개수수료 부가세</span><span class="chk"><input type="checkbox" data-b="house.vat"'+(H.vat?" checked":"")+'> 10% 포함</span></label>'+'</div>'+
+      '<div class="f fg">'+'<label><span>지역</span><select data-b="house.region"><option value="local"'+(H.region==="local"?" selected":"")+'>지방 (비규제)</option><option value="metro"'+(H.region==="metro"?" selected":"")+'>수도권 (비규제)</option><option value="reg"'+(H.region==="reg"?" selected":"")+'>규제지역</option></select></label>'+'<label><span>집 종류</span><select data-b="house.kind"><option value="resale"'+(H.kind!=="new"?" selected":"")+'>기존 아파트 (매매)</option><option value="new"'+(H.kind==="new"?" selected":"")+'>분양 (신축)</option></select></label>'+'<label><span>전용면적</span><select data-b="house.area85" data-bool="1"><option value="1"'+(H.area85?" selected":"")+'>85㎡ 이하</option><option value="0"'+(!H.area85?" selected":"")+'>85㎡ 초과</option></select></label>'+'<label><span>대출 기간</span><select data-b="house.term" data-num="1">'+[10,15,20,30,40].map(function(y){ return '<option value="'+y+'"'+(+H.term===y?" selected":"")+'>'+y+'년</option>'; }).join("")+'</select></label>'+'</div>'+
       '<div class="f fg">'+inp("내 연소득(만원)","house.inc",H.inc,{mult:1e4})+inp("배우자 연소득(만원)","house.inc2",H.inc2,{mult:1e4})+inp("복무 중 월 저축(만원)","house.saveSvc",H.saveSvc,{mult:1e4,dec:1,ph:"비우면 가계부 평균"})+inp("소집해제 후 월 저축(만원)","house.saveAfter",H.saveAfter,{mult:1e4,dec:1})+'</div>'+
+      '<div class="f fg">'+'<label><span>생애최초</span><span class="chk"><input type="checkbox" data-b="house.first"'+(H.first?" checked":"")+'> 처음 사는 집</span></label>'+'</div>'+
+    more("house", "금리와 부대비용", ''+
       '<div class="f fg">'+inp("은행 금리(%)","house.bankRate",H.bankRate,{dec:2})+inp("보금자리 금리(%)","house.bogRate",H.bogRate,{dec:2})+inp("스트레스 금리(%p)","house.stress",H.stress,{dec:2})+inp("통장 이자(연 %)","house.cashRate",cashRate(),{dec:1})+'</div>'+
-      '<div class="f fg">'+inp("이사비(원)","house.moving",H.moving)+inp("등기·법무사 등(원)","house.etcCost",H.etcCost)+inp("계약금(%)","house.deposit",H.deposit)+(H.kind==="new"?inp("중도금(%)","house.midPct",H.midPct):'')+'</div>'+
-    ''+''+tip('연봉은 취업 후 예상 연봉을 넣어요. 대출 한도를 정할 때 써요.')+'');
-  var invs = sec("inv", "📈 투자", "", INVRAW ? invAcctPicker() : '<p class="note" style="margin-top:0;">로그인하면 INVEST LAB 평가금액을 가져와요.</p>');
-  var acc = sec("acct", "👤 계정", "", '<div style="display:flex;align-items:center;gap:10px;"><div class="syncline" id="setSyncSt" style="flex:1;min-width:0;">'+syncLineHtml()+'</div>'+
+      '<div class="f fg">'+inp("이사비(원)","house.moving",H.moving)+inp("등기·법무사 등(원)","house.etcCost",H.etcCost)+inp("계약금(%)","house.deposit",H.deposit)+(H.kind==="new"?inp("중도금(%)","house.midPct",H.midPct):'')+'<label><span>중개수수료 부가세</span><span class="chk"><input type="checkbox" data-b="house.vat"'+(H.vat?" checked":"")+'> 10% 포함</span></label>'+'</div>')+
+    ''+tip('연봉은 취업 후 예상 연봉을 넣어요. 대출 한도를 정할 때 써요.')+'');
+  var invs = sec("inv", "📈 투자", INVRAW ? (S.invAcct||"전체 계좌") : "", INVRAW ? invAcctPicker() : '<p class="note" style="margin-top:0;">로그인하면 INVEST LAB 평가금액을 가져와요.</p>');
+  var acc = sec("acct", "👤 계정", "", '<div class="set-acc"><div class="set-who">'+(a?'<b>'+esc(a.id)+tip('INVEST LAB과 같은 계정이에요. 값을 바꾸면 자동으로 저장돼요.')+'</b>':'')+'<div class="syncline" id="setSyncSt">'+syncLineHtml()+'</div></div>'+
     '<button class="btn sm" id="setSyncBtn">'+(a?"지금 저장":"로그인")+'</button>'+(a?'<button class="btn sm" id="setOutBtn" style="color:var(--neg);">로그아웃</button>':'')+'</div>'+
     (lsGet(bakKey(),null) ? '<div class="kv" style="margin-top:8px;align-items:center;"><span>바뀌기 전 내용</span><button class="btn sm" id="setUndoBtn">되돌리기</button></div>' : '')+
-    (a ? '<div class="kv" style="margin-top:8px;"><span>계정</span><b>'+esc(a.id)+'</b></div><p class="note">INVEST LAB과 같은 계정이에요. 바꾸면 자동 저장돼요.</p>'
-       : '<p class="note">로그인하면 다른 기기에서도 같은 내용이 보이고, 투자 금액도 자동으로 들어와요.</p>'));
+    (a ? '' : '<p class="note">로그인하면 다른 기기에서도 같은 내용이 보이고, 투자 금액도 자동으로 들어와요.</p>'));
   $("#v-settings").innerHTML = '<div class="set-wrap">'+
     '<div class="section-title">계정</div><div class="set-group">'+acc.replace(/class="card set-card( open)?"/,'class="card set-card open set-inline"')+'</div>'+
-    '<div class="section-title">앱</div><div class="set-group" id="setApp"></div>'+
     '<div class="section-title">내 정보</div><div class="set-group">'+svc+led+house+invs+'</div>'+
+    '<div class="section-title">앱</div><div class="set-group" id="setApp"></div>'+
     '<div class="section-title">바로가기</div><div class="set-group set-links"><div class="set-row"><div class="urlrow">'+
     [["네이버 부동산","new.land.naver.com"],["청약홈","www.applyhome.co.kr"],["기금e든든","enhuf.molit.go.kr"],["실거래가","rt.molit.go.kr"]].map(function(x){ return '<a class="btn small" href="https://'+x[1]+'" target="_blank" rel="noopener noreferrer">'+x[0]+' ↗</a>'; }).join("")+
     '</div></div></div>'+
   '</div>';
-  $$("#setJump button").forEach(function(b){ b.onclick = function(){ openSetSec(b.dataset.j); }; });
-  $$("[data-sett]").forEach(function(h){ h.onclick = function(e){ if(e.target.closest("button,input,select,a")) return; var id = h.dataset.sett, c = document.getElementById("set-"+id); SETOPEN[id] = !c.classList.contains("open"); c.classList.toggle("open", SETOPEN[id]); lsSet("setOpen", SETOPEN); }; });
+  $$("#v-settings [data-setmore]").forEach(function(b){ b.onclick = function(){ var k = "more_"+b.dataset.setmore, o = !SETOPEN[k], x = b.nextElementSibling; SETOPEN[k] = o; x.hidden = !o; b.setAttribute("aria-expanded", String(o)); }; });
+  $$("[data-sett]").forEach(function(h){ h.onclick = function(e){ if(e.target.closest("button,input,select,a,.tipi")) return; var id = h.dataset.sett, y = h.getBoundingClientRect().top; setOnly(document.getElementById("set-"+id).classList.contains("open") ? "" : id); window.scrollBy(0, h.getBoundingClientRect().top - y); }; });
   $("#setCats").onclick = function(){ openSheet("", function(sh){ catEditor(sh, function(){ closeSheet(); renderSettings(); }); }); };
   $("#setImport").onclick = startImport;
   if($("#setUndoBtn")) $("#setUndoBtn").onclick = restoreConflictBak;

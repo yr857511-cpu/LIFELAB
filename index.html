@@ -306,14 +306,15 @@ body.v-ledger .fab{display:flex;}
 .afchip.on{border-color:var(--accent-2);color:var(--accent-2);}
 .mini3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px;}
 .mini3>div{background:var(--surface-2);border-radius:10px;padding:8px 6px;text-align:center;min-width:0;}
-#v-assets .assetgrid .card.sparecard>.card-b{padding:14px 16px 16px !important;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;}
-.spare-g{display:grid;gap:8px;min-width:0;} .spare-g.g2{grid-template-columns:repeat(2,minmax(0,1fr));} .spare-g.g3{grid-template-columns:repeat(3,minmax(0,1fr));}
-.spare-g>*{display:flex;flex-direction:column;justify-content:flex-start;gap:3px;background:var(--surface-2);border:1px solid transparent;border-radius:10px;padding:10px 12px;min-width:0;text-align:left;}
-.spare-g span,.spare-g small{font-size:11.5px;line-height:1.4;color:var(--ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .spare-g b,.spare-g i{font-size:16px;font-weight:800;font-style:normal;line-height:24px;height:24px;white-space:nowrap;}
-.spare-g.in>*{border-color:var(--card-border);cursor:text;} .spare-g.in>*:focus-within{border-color:var(--accent);} .spare-g.in i{display:flex;align-items:center;gap:4px;font-weight:600;color:var(--ink-2);}
-#v-assets .sparecard .spare-g.in input{border-radius:0 !important;flex:1 1 0;width:0;min-width:0;height:24px !important;min-height:0 !important;padding:0 !important;margin:0;border:0 !important;background:none !important;box-shadow:none !important;outline:0 !important;font:inherit;font-weight:800;color:var(--ink);text-align:left !important;-moz-appearance:textfield;appearance:textfield;} #v-assets .sparecard .spare-g.in input::-webkit-inner-spin-button{appearance:none;margin:0;}
-@media(max-width:359px){.spare-g>*{padding:10px 8px;} .spare-g.g3 b{font-size:14.5px;}}
-@media(min-width:900px){.sparecard{grid-column:1/-1;} #v-assets .assetgrid .card.sparecard>.card-b{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;} .sparecard .g3{order:3;} .sparecard #spareR{order:4;} .sparecard .crash~#spareR{grid-column:1/-1;} .sparecard .in{order:2;} .sparecard .g2:not(.in){order:1;}}
+.assetgrid .srow{cursor:default;} .srow .tri{display:flex;gap:16px;} .srow .tri div{text-align:right;} .srow .tri span{display:block;font-size:11.5px;line-height:1.5;color:var(--ink-muted);} .srow .tri b{font-size:14px;white-space:nowrap;}
+#v-assets .srow .sin{display:flex;align-items:center;gap:6px;height:38px;padding:0 11px;border:1px solid var(--card-border);border-radius:10px;background:var(--surface-2);font-size:13px;color:var(--ink-2);cursor:text;} #v-assets .srow .sin:focus-within{border-color:var(--accent);}
+#v-assets .srow .sin input{width:64px;height:24px !important;min-height:0 !important;margin:0;padding:0 !important;border:0 !important;border-radius:0 !important;background:none !important;box-shadow:none !important;outline:0 !important;font:inherit;font-size:16px;font-weight:700;color:var(--ink);text-align:right !important;-moz-appearance:textfield;appearance:textfield;} #v-assets .srow .sin input::-webkit-inner-spin-button{appearance:none;margin:0;}
+#v-assets .assetgrid .srow:has(br){height:auto !important;padding-top:10px !important;padding-bottom:10px !important;} #v-assets .srow .l{min-width:0;} #v-assets .srow .mt{white-space:normal;}
+.planmore{appearance:none;display:block;width:calc(100% + 32px);margin:0 -16px -6px;height:42px;border:0;border-top:1px solid var(--card-border);background:none;color:var(--ink-2);font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+.plch{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;} .pll{margin:16px 0 7px;font-size:12.5px;font-weight:600;color:var(--ink-2);} .pll span{margin-left:4px;font-weight:400;color:var(--ink-muted);}
+.plm{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;} .plm button{appearance:none;height:40px;padding:0;border:1px solid var(--card-border);border-radius:10px;background:var(--surface-2);color:var(--ink-2);font:inherit;font-size:13.5px;cursor:pointer;} .plm button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 20%,transparent);color:var(--ink);font-weight:700;}
+#sheet .plo{display:flex !important;width:100% !important;} #sheet .plo button{flex:1 1 0;height:36px;} #v-assets .card-h>:last-child{margin-right:4px;} .plp{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;color:var(--ink);cursor:pointer;} .plp input{width:18px;height:18px;margin:0;accent-color:var(--accent);}
+
 .mini3 span{display:block;font-size:11px;color:var(--ink-muted);white-space:nowrap;}
 .mini3 b{display:block;font-size:15px;margin-top:2px;white-space:nowrap;}
 /* 설정 */
@@ -3281,47 +3282,56 @@ function renderAssets(){
   var t = totals();
   // 한 줄 = 이름·요약 / 금액. 누르면 수정 창 (INVEST LAB 보유 종목 목록처럼)
   var row = function(k, i, name, meta, amt, cls, sub){ return '<div class="irow" data-edit="'+k+'" data-i="'+i+'"><div class="l"><div class="nm">'+name+'</div>'+(meta?'<div class="mt">'+meta+'</div>':'')+'</div><div class="r"><b class="'+(cls||"")+'">'+amt+'</b>'+(sub?'<div class="mt">'+sub+'</div>':'')+'</div><span class="chev">›</span></div>'; };
-  var acc = S.accts.map(function(a,i){ return row("accts", i, esc(a.name), "", fmtW(a.bal)); }).join("");
+  var acc = S.accts.map(function(a,i){ return row("accts", i, "💳 "+esc(a.name), "", fmtW(a.bal)); }).join("");
   var sav = S.savs.map(function(s,i){ var c = savCalc(s);
     return row("savs", i, (s.kind==="mil"?"🎖️ ":s.kind==="free"?"💎 ":"🐷 ")+esc(s.name), c.paid+'/'+s.months+'회 · 만기 '+ymLabel(c.end)+' · 월 '+fmtMan(s.monthly), fmtW(c.cur), "", '만기 '+fmtMan(c.total)); }).join("")+
     (function(){ var sb = subsBal(); return sb ? row("subs", 0, "🏠 주택청약", sb.n+'회 · 월 '+fmtMan(+S.subs.monthly||0), fmtW(sb.bal), "", sb.rec<sb.bal ? '인정 '+fmtMan(sb.rec) : '') : ''; })();
   var debts = S.debts.map(function(d,i){ var mi = d.kind==="mtong" ? (+d.used||0)*(+d.rate||0)/100/12 : 0;
     var meta = d.kind==="mtong" ? (d.limit?'한도 '+fmtMan(d.limit)+' · ':'')+'금리 '+(+d.rate||0)+'%' : '월 상환 '+fmtMan(d.pay);
-    return row("debts", i, esc(d.name), meta, fmtW(-(+d.used||0)), d.used?"neg":"", d.kind==="mtong"&&mi?'이자 월 '+fmtMan(mi):''); }).join("");
-  var inv = INV ? row("inv", 0, esc(INV.name||"투자"), INV.date.slice(5).replace("-","/")+" 기준 · 원금 "+fmtMan(INV.inv), fmtW(INV.v), "", '<span class="'+(INV.v>=INV.inv?"pos":"neg")+'">'+(INV.v>INV.inv?'+':'')+fmtMan(INV.v-INV.inv)+(INV.inv?' ('+pctTxt((INV.v/INV.inv-1)*100)+')':'')+'</span>')
-    : row("inv", 0, "투자 평가금액", "로그인하면 INVEST LAB에서 자동", fmtW(+S.invManual||0));
+    return row("debts", i, "💸 "+esc(d.name), meta, fmtW(-(+d.used||0)), d.used?"neg":"", d.kind==="mtong"&&mi?'이자 월 '+fmtMan(mi):''); }).join("");
+  var inv = INV ? row("inv", 0, "📈 "+esc(INV.name||"투자"), INV.date.slice(5).replace("-","/")+" 기준 · 원금 "+fmtMan(INV.inv), fmtW(INV.v), "", '<span class="'+(INV.v>=INV.inv?"pos":"neg")+'">'+(INV.v>INV.inv?'+':'')+fmtMan(INV.v-INV.inv)+(INV.inv?' ('+pctTxt((INV.v/INV.inv-1)*100)+')':'')+'</span>')
+    : row("inv", 0, "📈 투자 평가금액", "로그인하면 INVEST LAB에서 자동", fmtW(+S.invManual||0));
   var card = function(title, total, cls, add, body){ return '<div class="card"><div class="card-h"><h3>'+title+'</h3><span class="sp"></span><b class="'+(cls||"")+'" style="font-size:14px;">'+total+'</b>'+(add?'<button class="ibtn" data-add="'+add+'" aria-label="추가">＋</button>':'<span class="ibtn" aria-hidden="true" style="visibility:hidden;"></span>')+'</div><div class="card-b" style="padding-top:2px;padding-bottom:6px;">'+body+'</div></div>'; };
   $("#v-assets").innerHTML =
     '<div class="card hero homehero mainbox"><div class="lbl">💰 순자산</div><div class="big '+(t.net<0?"neg":"")+'">'+fmtW(t.net)+'</div>'+wfHtml([["현금",t.cash],["적금",t.sav],["투자",t.inv],["빚",-t.debt]].filter(function(x){ return Math.round(x[1]); }))+'<div class="row" style="display:none"><span class="pill">현금 <b>'+fmtMan(t.cash)+'</b></span><span class="pill">적금 <b>'+fmtMan(t.sav)+'</b></span><span class="pill">투자 <b>'+fmtMan(t.inv)+'</b></span><span class="pill">빚 <b class="'+(t.debt?"neg":"")+'">'+fmtMan(-t.debt)+'</b></span></div></div>'+
     '<div class="grid4 assetgrid">'+
-      card("📈 투자", "", "", "", inv)+
-      card("🐷 적금", (S.savs.length+(subsBal()?1:0))>1?fmtW(t.sav):"", "", "savs", sav||'<div class="empty">적금이 없어요</div>')+
-      card("💸 빚", S.debts.length>1?fmtW(-t.debt):"", t.debt?"neg":"", "debts", debts||'<div class="empty">빚이 없어요</div>')+
-      card("💳 통장", S.accts.length>1?fmtW(t.cash):"", "", "accts", acc||'<div class="empty">통장이 없어요</div>')+
+      card("🏦 계좌", "", "", "acct", inv+acc+debts)+
+      card("🐷 적금", "", "", "savs", sav||'<div class="empty">적금이 없어요</div>')+
       spareCard()+
     '</div>';
   var lp = $("#spareP"); if(lp) lp.oninput = function(){ SPAREP = Math.max(0, +lp.value||0)*1e4; $("#spareR").innerHTML = spareTryHtml(); };
+  $$("#v-assets [data-plan]").forEach(function(r){ r.onclick = function(){ openPlan(r.dataset.plan); }; });
+  if($("#planAdd")) $("#planAdd").onclick = function(){ openPlan(); };
+  if($("#planMore")) $("#planMore").onclick = function(){ PLANALL = true; renderAssets(); };
   $$("#v-assets [data-edit]").forEach(function(r){ r.onclick = function(){ if(r.dataset.edit==="subs"){ openSubsEdit(); return; } openItem(r.dataset.edit, +r.dataset.i); }; });
   $$("#v-assets [data-add]").forEach(function(b){ b.onclick = function(){ var k = b.dataset.add;
+    if(k==="acct"){ openSheet('<h4>🏦 계좌 추가</h4><div class="acts" style="margin-top:4px;"><button class="btn" data-k="accts">통장</button><button class="btn" data-k="debts">빚 (마이너스통장, 대출)</button></div>', function(sh){ $$("[data-k]",sh).forEach(function(x){ x.onclick = function(){ addAsset(x.dataset.k); }; }); }); return; }
+    addAsset(k); }; });
+}
+function addAsset(k){
     if(k==="accts") S.accts.push({ id:uid(), name:"새 통장", bal:0 });
     if(k==="savs") S.savs.push({ id:uid(), name:"새 적금", kind:"gen", monthly:100000, rate:3.5, start:NOWYM, months:12, match:0 });
     if(k==="debts") S.debts.push({ id:uid(), name:"새 대출", kind:"loan", limit:0, used:0, rate:5, pay:0 });
-    save(); renderAssets(); openItem(k, S[k].length-1, true); }; });
+    save(); renderAssets(); openItem(k, S[k].length-1, true);
 }
 // ================= 전역까지 버티기 (관리자 계정에만 보임) =================
 // 월급 − 군적금 − 생활비 − 마통 이자를 소집해제까지 달마다 이어, 마통 한도를 넘는지 본다
 var SPAREP = 0; // 사 볼 것 가격(저장 안 함)
 function spareMine(){ var a = acct(); return !!(a && a.admin===true); }
+// 가끔 나가는 돈(생신, 자동차세 등). ms: 나가는 달들, once: 한 번만(from부터 1년 안의 그 달), paid: 이 달까지는 냈음
+function planList(){ return ((S.spare||{}).plans)||[]; }
+function planHit(p, ym){ if((p.ms||[]).indexOf(+ym.slice(5))<0 || (p.paid && ym<=p.paid)) return false; if(!p.once) return true; var d = ymDiff(p.from||NOWYM, ym); return d>=0 && d<12; }
+function planSum(ym){ return planList().reduce(function(t,p){ return t+(planHit(p,ym) ? +p.amt||0 : 0); }, 0); }
 function spareSim(add){ // add: 지금 더 쓰는 돈(+) 또는 넣는 돈(−). used가 음수면 통장에 남은 돈
   var mt = S.debts.filter(function(d){ return d.kind==="mtong"; }), lim = 0, base = 0, rs = 0, cash = S.accts.reduce(function(s,a){ return s+(+a.bal||0); }, 0);
   mt.forEach(function(d){ lim += +d.limit||0; base += +d.used||0; rs += (+d.used||0)*(+d.rate||0); });
   var rate = base>0 ? rs/base : (mt[0] ? +mt[0].rate||0 : 0), living = +S.dayBudget || +S.svc.living || 0, extra = +((S.spare||{}).extra)||0;
-  var used = base - cash + (+add||0), top = used, rows = [], full = used>lim ? NOWYM : null;
+  var used = base - cash + (+add||0) + planSum(NOWYM), top = used, rows = [], full = used>lim ? NOWYM : null, room = {}; room[NOWYM] = lim-used;
   svcMonths().forEach(function(m){ if(ymDiff(NOWYM, m.ym)<1) return;
     var net = m.total + extra - m.dep - Math.round(living*m.days/m.dim) - Math.max(0,used)*rate/100/12;
-    rows.push({ ym:m.ym, rank:m.rank, net:net, whole:m.days===m.dim }); used -= net; top = Math.max(top, used);
+    rows.push({ ym:m.ym, rank:m.rank, net:net, whole:m.days===m.dim }); used -= net-planSum(m.ym); room[m.ym] = lim-used; top = Math.max(top, used);
     if(!full && used>lim) full = m.ym; });
-  return { rows:rows, full:full, left:lim-base+cash, top:top, lim:lim, end:used, living:living };
+  return { rows:rows, room:room, full:full, left:lim-base+cash, top:top, lim:lim, end:used, living:living };
 }
 // 전역까지 한도를 안 넘으려면 지금 넣어야 할 돈(만원 단위로 올림). keep: 따로 남겨 둘 비상금
 function spareNeed(buy, keep){ var ok = function(x){ var r = spareSim(buy-x); return r.top <= r.lim-(keep||0); }, lo = 0, hi = 1e6; if(ok(0)) return 0;
@@ -3329,29 +3339,65 @@ function spareNeed(buy, keep){ var ok = function(x){ var r = spareSim(buy-x); re
 function spareMan(n){ var m = Math.round(Math.abs(n)/1e4); return m ? (n<0?"-":"")+m.toLocaleString("ko-KR")+"만" : "0원"; }
 function spareStock(n){ return INV && INV.v>0 && n>0 ? (n>INV.v ? "주식을 다 팔아도 모자라요" : "주식의 "+Math.max(0.1, n/INV.v*100).toFixed(1)+"%") : ""; }
 // 시장이 떨어졌을 때, 모자란 돈을 채우려면 남은 주식의 몇 %를 팔아야 하나
-function spareCrash(n){ if(!INV || !INV.dr) return "";
-  return '<div class="spare-g g3 crash">'+[20,30,50].map(function(d, i){ var v = INV.dr[i], p = n>0 ? (v>0 ? n/v*100 : 999) : 0, no = p>100;
-    return '<div><span>시장 -'+d+'%</span><b class="'+(no||p>30?"neg":"")+'">'+(no ? "모자라요" : p ? Math.max(0.1,p).toFixed(1)+"%" : "0%")+'</b><small>'+(no ? "다 팔아도" : p ? "팔면 버텨요" : "그대로 둬요")+'</small></div>'; }).join("")+'</div>'; }
+function spareTri(a){ return '<div class="tri">'+a.map(function(x){ return '<div><span>'+x[0]+'</span><b class="'+(x[2]||"")+'">'+x[1]+'</b></div>'; }).join("")+'</div>'; }
+function spareRow(nm, mt, right, id){ return '<div class="irow srow"><div class="l"><div class="nm">'+nm+'</div>'+(mt||id?'<div class="mt"'+(id?' id="'+id+'"':'')+'>'+mt+'</div>':'')+'</div><div class="r">'+right+'</div></div>'; }
+function spareCrash(n){ if(!INV || !INV.dr || !(n>0)) return "";
+  return spareRow("팔아야 할 주식", "시장이 떨어지면", spareTri([20,30,50].map(function(d, i){ var v = INV.dr[i], q = v>0 ? n/v*100 : 999;
+    return ["-"+d+"%", q>100 ? "모자라요" : Math.max(0.1,q).toFixed(1)+"%", q>30 ? "neg" : ""]; }))); }
 function spareTryHtml(){
-  var box = function(c, h, s, s2){ return '<div><b class="'+c+'">'+h+'</b><small>'+s+'</small>'+(s2?'<small>'+s2+'</small>':'')+'</div>'; };
-  if(!(SPAREP>0)) return box("", "가격을 넣어 보세요", "사려면 얼마를 마련해야 하는지 알려 줘요");
-  var B = spareSim(SPAREP), n = spareNeed(SPAREP), k = spareNeed(SPAREP, B.living), safe = "비상금까지 하면 "+spareMan(k), st = spareStock(n);
-  if(!n) return box("pos", "사도 버틸 수 있어요", "전역 때 마통 "+spareMan(Math.max(0,B.end)), k ? spareMan(k)+" 마련하면 비상금도 남아요" : "");
-  return box("neg", "사려면 "+spareMan(n)+" 마련하세요", (st ? st+", " : "")+safe, "그냥 사면 "+ymLabelK(B.full)+"에 마통이 차요");
+  if(!(SPAREP>0)) return "얼마를 마련해야 하는지 알려 줘요";
+  var B = spareSim(SPAREP), n = spareNeed(SPAREP), k = spareNeed(SPAREP, B.living);
+  if(!n) return '<span class="pos">사도 버틸 수 있어요</span>'+(k ? '<br>'+spareMan(k)+' 마련하면 비상금도 남아요' : '');
+  return '<span class="neg">'+spareMan(n)+' 마련해야 해요</span><br>그냥 사면 '+(B.full===NOWYM?"이번 달":ymLabelK(B.full))+'에 마통이 차요';
+}
+var PLANALL = false;
+function planHtml(A){
+  var L = planList(), yms = [NOWYM].concat(A.rows.map(function(r){ return r.ym; })), occ = [], seen = {}, sum = 0;
+  yms.forEach(function(ym){ var k = L.filter(function(p){ return planHit(p,ym); }); k.forEach(function(p,i){ seen[p.id] = 1; sum += +p.amt||0; occ.push({ p:p, ym:ym, last:i===k.length-1 }); }); });
+  L.forEach(function(p){ if(!seen[p.id]) occ.push({ p:p }); });
+  var cut = !PLANALL && occ.length>5 ? 4 : occ.length;
+  return '<div class="card"><div class="card-h"><h3>📅 가끔 나가는 돈</h3><span class="sp"></span>'+(sum?'<span class="sub">전역까지</span><b style="font-size:14px;">'+spareMan(sum)+'</b>':'')+'<button class="ibtn" id="planAdd" aria-label="추가">＋</button></div><div class="card-b" style="padding-top:2px;padding-bottom:6px;">'+
+    (occ.length ? occ.slice(0,cut).map(function(o){ var p = o.p, m = o.ym ? A.room[o.ym] : 0;
+      return '<div class="irow" data-plan="'+p.id+'"><div class="l"><div class="nm">'+esc(p.name||"이름 없음")+'</div><div class="mt">'+(o.ym ? (o.ym===NOWYM ? "이번 달" : ymLabelK(o.ym)) : p.once ? "지난 돈" : "전역 뒤")+(p.once?"":" · 해마다")+'</div></div><div class="r"><b>'+fmtMan(+p.amt||0)+'</b>'+
+        (o.ym&&o.last&&A.lim ? '<div class="mt">'+(m<0 ? '<span class="neg">마통 '+spareMan(-m)+' 넘음</span>' : '마통 '+spareMan(m)+' 남음')+'</div>' : '')+'</div><span class="chev">›</span></div>'; }).join("")+
+      (cut<occ.length ? '<button type="button" class="planmore" id="planMore">'+(occ.length-cut)+'개 더 보기</button>' : '')
+      : '<div class="empty">생신, 자동차세 같은 돈을 적어 보세요</div>')+'</div></div>';
+}
+function openPlan(id){
+  var old = planList().find(function(p){ return p.id===id; }), x = old ? JSON.parse(JSON.stringify(old)) : { id:uid(), name:"", amt:0, ms:[], once:false, from:NOWYM };
+  var CH = [["엄마 생신"],["아빠 생신"],["자동차세",[6,12]],["명절"],["보험료"]];
+  openSheet("", function draw(sh){
+    var now = +NOWYM.slice(5), keep = function(){ x.name = $("#plN",sh).value.trim(); x.amt = Math.max(0, +$("#plA",sh).value||0)*1e4; var c = $("#plP",sh); if(c) x.paid = c.checked ? NOWYM : ""; };
+    sh.innerHTML = '<h4>📅 가끔 나가는 돈</h4><div class="f" style="grid-template-columns:1fr 1fr;"><label><span>이름</span><input type="text" id="plN" value="'+esc(x.name)+'" placeholder="엄마 생신"></label><label><span>한 번에 나가는 돈(만원)</span><input type="number" inputmode="decimal" step="any" min="0" id="plA" value="'+(x.amt?x.amt/1e4:"")+'" placeholder="0"></label></div>'+
+      (old ? '' : '<div class="plch">'+CH.map(function(c,i){ return '<button type="button" class="btn sm" data-ch="'+i+'">'+c[0]+'</button>'; }).join("")+'</div>')+
+      '<div class="pll">나가는 달 <span>여러 개 골라도 돼요</span></div><div class="plm">'+[1,2,3,4,5,6,7,8,9,10,11,12].map(function(m){ var on = x.ms.indexOf(m)>=0; return '<button type="button" data-m="'+m+'" class="'+(on?"on":"")+'" aria-pressed="'+on+'">'+m+'월</button>'; }).join("")+'</div>'+
+      '<div class="pll">얼마나 자주</div><span class="seg plo"><button type="button" data-o="0" class="'+(x.once?"":"on")+'">해마다</button><button type="button" data-o="1" class="'+(x.once?"on":"")+'">한 번만</button></span>'+
+      (x.ms.indexOf(now)>=0 ? '<label class="plp"><input type="checkbox" id="plP"'+(x.paid===NOWYM?" checked":"")+'> 이번 달 것은 이미 냈어요</label>' : '')+
+      '<div class="acts">'+(old?'<button class="btn" id="plDel" style="color:var(--neg);">삭제</button>':'<button class="btn" id="plNo">취소</button>')+'<button class="btn pri" id="plOk">저장</button></div>';
+    $$("[data-ch]",sh).forEach(function(b){ b.onclick = function(){ keep(); var c = CH[+b.dataset.ch]; x.name = c[0]; if(c[1] && !x.ms.length) x.ms = c[1].slice(); draw(sh); }; });
+    $$("[data-m]",sh).forEach(function(b){ b.onclick = function(){ keep(); var m = +b.dataset.m, i = x.ms.indexOf(m); if(i>=0) x.ms.splice(i,1); else x.ms.push(m); x.ms.sort(function(a,c){ return a-c; }); draw(sh); }; });
+    $$("[data-o]",sh).forEach(function(b){ b.onclick = function(){ keep(); x.once = b.dataset.o==="1"; if(x.once && !(old && old.once)) x.from = NOWYM; draw(sh); }; });
+    if($("#plNo",sh)) $("#plNo",sh).onclick = closeSheet;
+    if($("#plDel",sh)) $("#plDel",sh).onclick = function(){ if(!confirm("'"+(x.name||"이 돈")+"'을(를) 삭제할까요?")) return; S.spare.plans = planList().filter(function(p){ return p.id!==x.id; }); save(); closeSheet(); renderAssets(); toast("삭제했어요"); };
+    $("#plOk",sh).onclick = function(){ keep(); if(!x.name){ toast("이름을 넣어 주세요"); fxmShake($("#plN",sh)); return; } if(!x.amt){ toast("금액을 넣어 주세요"); fxmShake($("#plA",sh)); return; } if(!x.ms.length){ toast("나가는 달을 골라 주세요"); fxmShake($(".plm",sh)); return; }
+      if(!S.spare) S.spare = { extra:0 }; var P = S.spare.plans = planList(), i = P.findIndex(function(p){ return p.id===x.id; }); if(i>=0) P[i] = x; else P.push(x);
+      save(); closeSheet(); renderAssets(); toast(old?"고쳤어요":"추가했어요"); };
+  });
 }
 function spareCard(){
   if(!spareMine()) return "";
   if(!S.spare) S.spare = { extra:0 };
   var A = spareSim(0), by = [], n = spareNeed(0); if(!A.rows.length) return "";
   A.rows.forEach(function(r){ if(!r.whole) return; var l = by[by.length-1]; if(!l || l.rank!==r.rank) by.push(l = { rank:r.rank, s:0, n:0 }); l.s += r.net; l.n++; });
-  var IN = 'style="background:none !important;border:0 !important;box-shadow:none !important;" type="number" inputmode="decimal" placeholder="0"';
-  return '<div class="card sparecard"><div class="card-h"><h3>🎖️ 전역까지 버티기</h3>'+tip("남는 돈|월급 − 군적금 − 생활비 − 마통 이자\n마련할 돈|전역까지 마통 한도를 안 넘으려면 지금 넣어야 하는 돈\n비상금|한 달 생활비\n주식|팔 때 내는 세금과 수수료는 뺐어요"+(INV&&INV.dr ? "\n시장 -20%|주식 시장이 이만큼 빠졌을 때 주식을 몇 % 팔아야 버티는지 보여줘요. 2배·3배 ETF는 더 크게 빠진다고 계산해요" : ""))+'<span class="sp"></span><span class="sub">나만 보여요</span></div><div class="card-b">'+
-    '<div class="spare-g g2"><div><span>마통이 차는 때</span><b class="'+(A.full?"neg":"pos")+'">'+(A.full?ymLabelK(A.full):"안 차요")+'</b><small>지금 '+spareMan(A.left)+' 남음</small></div>'+
-    '<div><span>전역까지 모자란 돈</span><b class="'+(n?"neg":"pos")+'">'+(n?spareMan(n):"없어요")+'</b><small>'+(n?spareStock(n)||"아무것도 안 사도":"전역 때 마통 "+spareMan(Math.max(0,A.end)))+'</small></div></div>'+
-    '<div class="spare-g g3">'+by.map(function(b){ var v = b.s/b.n, x = spareMan(v); return '<div><span>'+RANKS[b.rank]+' 남는 돈</span><b class="'+(x==="0원"?"":v<0?"neg":"pos")+'">월 '+(v>0&&x!=="0원"?"+":"")+x+'</b></div>'; }).join("")+'</div>'+spareCrash(n)+
-    '<div class="spare-g g2 in"><label><span>사고 싶은 것</span><i><input id="spareP" min="0" value="'+(SPAREP?SPAREP/1e4:"")+'" '+IN+'>만원</i><small>가격</small></label>'+
-    '<label><span>월급 말고 버는 돈</span><i><input data-b="spare.extra" data-mult="10000" value="'+((S.spare.extra||0)/1e4||"")+'" '+IN+'>만원</i><small>매달</small></label></div>'+
-    '<div class="spare-g g1" id="spareR">'+spareTryHtml()+'</div></div></div>';
+  var field = function(at){ return '<label class="sin"><input style="background:none !important;border:0 !important;box-shadow:none !important;" type="number" inputmode="decimal" placeholder="0" min="0" '+at+'>만원</label>'; };
+  return '<div class="card sparecard"><div class="card-h"><h3>🎖️ 전역까지 버티기</h3>'+tip("보이는 사람|이 박스와 가끔 나가는 돈은 나만 보여요\n매달 남는 돈|월급 − 군적금 − 생활비 − 마통 이자\n모자란 돈|전역까지 마통 한도를 안 넘으려면 지금 넣어야 하는 돈\n가끔 나가는 돈|나가는 달에 맞춰 마통이 차는 때와 모자란 돈에 같이 계산해요\n마통 남음|그 돈까지 내고 그달이 끝났을 때 더 쓸 수 있는 마통\n비상금|한 달 생활비\n주식|팔 때 내는 세금과 수수료는 뺐어요"+(INV&&INV.dr ? "\n시장이 떨어지면|모자란 돈을 채우려면 주식을 몇 % 팔아야 하는지 보여줘요. 2배·3배 ETF는 더 크게 빠진다고 계산해요" : ""))+'<span class="sp"></span></div><div class="card-b" style="padding-top:2px;padding-bottom:6px;">'+
+    spareRow("마통이 차는 때", "지금 "+spareMan(A.left)+" 남음", '<b class="'+(A.full?"neg":"pos")+'">'+(A.full?(A.full===NOWYM?"이번 달":ymLabelK(A.full)):"안 차요")+'</b>')+
+    spareRow("전역까지 모자란 돈", n?spareStock(n):"전역 때 마통 "+spareMan(Math.max(0,A.end)), '<b class="'+(n?"neg":"pos")+'">'+(n?spareMan(n):"없어요")+'</b>')+
+    spareCrash(n)+
+    spareRow("매달 남는 돈", "", spareTri(by.map(function(b){ var v = b.s/b.n, x = spareMan(v); return [RANKS[b.rank], (v>0&&x!=="0원"?"+":"")+x, x==="0원"?"":v<0?"neg":"pos"]; })))+
+    spareRow("월급 말고 버는 돈", "매달", field('data-b="spare.extra" data-mult="10000" value="'+((S.spare.extra||0)/1e4||"")+'"'))+
+    spareRow("사고 싶은 것", spareTryHtml(), field('id="spareP" value="'+(SPAREP?SPAREP/1e4:"")+'"'), "spareR")+
+    '</div></div>'+planHtml(A);
 }
 function invAcctPicker(){ var names = INVRAW && INVRAW.acc ? Object.keys(INVRAW.acc) : [];
   return '<div class="f" style="grid-template-columns:1fr;"><label><span>가져올 계좌</span><select data-b="invAcct"><option value="">전체 계좌'+(INVRAW?' ('+fmtMan(INVRAW.v)+')':'')+'</option>'+
